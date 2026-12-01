@@ -21,9 +21,8 @@ fn ranked(input: &str) -> Vec<(u64, usize)> {
     v
 }
 
-/// 最頻出の 3 つの ID の積。
-fn part1(input: &str) -> u64 {
-    let r = ranked(input);
+/// 並び順の先頭 3 つの ID の積。3 位が同数で決まらない場合は警告する。
+fn product_of_first3(r: &[(u64, usize)]) -> u64 {
     assert!(r.len() >= 3, "need at least 3 distinct ids");
     if r.len() > 3 && r[2].1 == r[3].1 {
         eprintln!("warning: tie for 3rd place ({} vs {})", r[2].0, r[3].0);
@@ -31,9 +30,17 @@ fn part1(input: &str) -> u64 {
     r.iter().take(3).map(|&(id, _)| id).product()
 }
 
+/// 最頻出の 3 つの ID の積。
+fn part1(input: &str) -> u64 {
+    product_of_first3(&ranked(input))
+}
+
+/// 最も出現回数が少ない 3 つの ID の積。
 fn part2(input: &str) -> u64 {
-    let _ = input;
-    todo!("part 2 is unlocked after part 1 is accepted")
+    let mut r = ranked(input);
+    // 回数の昇順 (同数なら ID の昇順) に並べ替える
+    r.sort_unstable_by(|a, b| a.1.cmp(&b.1).then(a.0.cmp(&b.0)));
+    product_of_first3(&r)
 }
 
 fn main() {
@@ -64,6 +71,11 @@ mod tests {
     #[test]
     fn example_part1() {
         assert_eq!(part1(EXAMPLE), 186276);
+    }
+
+    #[test]
+    fn example_part2() {
+        assert_eq!(part2(EXAMPLE), 193050);
     }
 
     #[test]

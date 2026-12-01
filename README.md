@@ -3,9 +3,9 @@
 [Advent of Code 2026](https://adventofcode.com/2026) の解答 (Rust) と日英の解説。
 2026 年は **12/1〜12/12 の 12 日間**、毎日 **14:00 JST** に公開されます。
 
-| Day | 解答 | 解説 |
-|----:|------|------|
-| 1 | [src](20261201/src/main.rs) | [docs](20261201/docs/index.html) |
+| Day | 解答 | 解説 | 星 |
+|----:|------|------|----|
+| 1 | [src](20261201/src/main.rs) | [docs](20261201/docs/index.html) | ⭐⭐ |
 
 ## 構成
 

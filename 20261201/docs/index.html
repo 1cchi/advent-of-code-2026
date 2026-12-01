@@ -64,11 +64,11 @@
   </header>
 
   <h2><span lang="ja">問題の概要</span><span lang="en">Problem summary</span></h2>
-  <p lang="ja">倉庫に積まれたコンテナには、それぞれ中身の種類を表す ID 番号が付いています。入力は 1 行に 1 つずつ並んだ ID のリストです。<strong>最も多く登場する ID を上位 3 つ</strong>見つけ、その 3 つの ID を<strong>掛け合わせた値</strong>を答えます。</p>
-  <p lang="en">Every container in the shed carries an ID number for the kind of thing inside. The input is a list of IDs, one per line. Find the <strong>three IDs that occur most often</strong> and answer with <strong>their product</strong>.</p>
+  <p lang="ja">倉庫に積まれたコンテナには、それぞれ中身の種類を表す ID 番号が付いています。入力は 1 行に 1 つずつ並んだ ID のリストです。<strong>最も多く登場する ID を上位 3 つ</strong>見つけ、その 3 つの ID を<strong>掛け合わせた値</strong>を答えます。Part 2 では逆に、<strong>最も登場回数が少ない 3 つ</strong>の ID の積を求めます。</p>
+  <p lang="en">Every container in the shed carries an ID number for the kind of thing inside. The input is a list of IDs, one per line. Find the <strong>three IDs that occur most often</strong> and answer with <strong>their product</strong>. Part 2 flips it: multiply the <strong>three least common</strong> IDs.</p>
   <div class="card">
-    <p lang="ja">例題では 57 が 6 回、43 が 5 回、76 が 4 回登場するので、答えは 57 × 43 × 76 = <code>186276</code> です。</p>
-    <p lang="en">In the example, 57 appears 6 times, 43 five times and 76 four times, so the answer is 57 × 43 × 76 = <code>186276</code>.</p>
+    <p lang="ja">例題では 57 が 6 回、43 が 5 回、76 が 4 回登場するので、答えは 57 × 43 × 76 = <code>186276</code> です。逆に少ない方は 55 が 1 回、45 が 2 回、78 が 3 回なので、Part 2 の答えは 55 × 45 × 78 = <code>193050</code> です。</p>
+    <p lang="en">In the example, 57 appears 6 times, 43 five times and 76 four times, so the answer is 57 × 43 × 76 = <code>186276</code>. At the other end, 55 appears once, 45 twice and 78 three times, so Part 2 is 55 × 45 × 78 = <code>193050</code>.</p>
   </div>
 
   <h2><span lang="ja">ビジュアライズ</span><span lang="en">Visualization</span></h2>
@@ -104,8 +104,15 @@
   <p lang="en">Since only the top k are needed, <code>select_nth_unstable</code> or a heap would give O(n) / O(n log k), but the number of distinct IDs is small, so a plain sort keeps the code simple.</p>
 
   <h2><span lang="ja">Part 2 の考え方</span><span lang="en">Part 2 approach</span></h2>
-  <p lang="ja">Part 1 の正解後に公開されます。解けたら追記します。</p>
-  <p lang="en">Unlocked after Part 1 is accepted; this section will be filled in then.</p>
+  <p lang="ja">数えた結果はそのまま使えます。違いは<strong>並べる向き</strong>だけで、「回数の昇順、同数なら ID の昇順」に並べ直して先頭 3 つを掛けます。共通部分は <code>product_of_first3</code> にまとめ、3 位が同数で決まらない場合は Part 1 と同じく警告を出します。</p>
+  <p lang="en">The counts are reused as-is; only the <strong>sort direction</strong> changes. Re-sort by count ascending (ties by id ascending) and multiply the first three. The shared step lives in <code>product_of_first3</code>, which also warns on a tie for third place.</p>
+<pre><code>fn part2(input: &amp;str) -&gt; u64 {
+    let mut r = ranked(input);
+    r.sort_unstable_by(|a, b| a.1.cmp(&amp;b.1).then(a.0.cmp(&amp;b.0)));
+    product_of_first3(&amp;r)
+}</code></pre>
+  <p lang="ja">ビジュアライズでは最後に、上位 3 つを<span style="color:var(--accent)">緑</span>、下位 3 つを<span style="color:var(--accent-2)">橙</span>で表示しています。</p>
+  <p lang="en">At the end of the visualization, the top three are shown in <span style="color:var(--accent)">green</span> and the bottom three in <span style="color:var(--accent-2)">orange</span>.</p>
 
   <h2><span lang="ja">計算量</span><span lang="en">Complexity</span></h2>
   <p lang="ja">行数を n、異なる ID の数を m とすると、カウントが O(n)、ソートが O(m log m)。メモリは O(m)。</p>
@@ -160,20 +167,24 @@ function draw() {
   });
   // histogram (fixed id order for stable layout)
   const ids = [...new Set(DATA)].sort((a, b) => a - b);
-  const r = ranked(), top = new Set(phase === "done" ? r.slice(0, 3).map(e => e[0]) : []);
+  const r = ranked(), done = phase === "done";
+  const top = new Set(done ? r.slice(0, 3).map(e => e[0]) : []);
+  const low = done ? [...r].sort((a, b) => a[1] - b[1] || a[0] - b[0]).slice(0, 3) : [];
+  const bot = new Set(low.map(e => e[0]));
   const max = 6, base = H - 30, bw = (W - 40) / ids.length;
   ids.forEach((id, k) => {
     const c = counts.get(id) || 0, h = (c / max) * (base - 80), x = 20 + k * bw;
-    ctx.fillStyle = top.has(id) ? css("--accent") : css("--muted");
-    ctx.globalAlpha = top.has(id) || phase !== "done" ? 1 : .35;
+    ctx.fillStyle = top.has(id) ? css("--accent") : bot.has(id) ? css("--accent-2") : css("--muted");
+    ctx.globalAlpha = top.has(id) || bot.has(id) || !done ? 1 : .35;
     ctx.fillRect(x + 8, base - h, bw - 16, h);
     ctx.globalAlpha = 1;
     ctx.fillStyle = css("--text"); ctx.fillText(id, x + bw / 2, base + 14);
     if (c) ctx.fillText("×" + c, x + bw / 2, base - h - 10);
   });
   if (phase === "done") {
-    const t3 = r.slice(0, 3).map(e => e[0]);
-    statusEl.textContent = t("上位3: ", "Top 3: ") + t3.join(" × ") + " = " + t3.reduce((a, b) => a * b, 1);
+    const t3 = r.slice(0, 3).map(e => e[0]), b3 = low.map(e => e[0]);
+    const prod = (a) => a.join(" × ") + " = " + a.reduce((x, y) => x * y, 1);
+    statusEl.textContent = t("上位3: ", "Top 3: ") + prod(t3) + " / " + t("下位3: ", "Bottom 3: ") + prod(b3);
   } else statusEl.textContent = t("読み込み ", "Read ") + i + " / " + DATA.length;
 }
 function tick(ts) {
