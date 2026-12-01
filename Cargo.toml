@@ -1,0 +1,9 @@
+[workspace]
+resolver = "2"
+members = ["202612*"]
+
+[workspace.package]
+edition = "2021"
+
+[profile.release]
+debug = false

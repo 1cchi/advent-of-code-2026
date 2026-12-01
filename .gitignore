@@ -1,0 +1,10 @@
+/target/
+# Advent of Code の規約により、問題文と入力は公開リポジトリに含めない
+# (https://adventofcode.com/2026/about "Can I copy/redistribute part of Advent of Code?")
+*/input.txt
+*/puzzle.md
+*/.aoc/
+.aoc_session
+.env
+__pycache__/
+logs/

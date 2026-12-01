@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ja" data-lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AoC 2026 Day 1</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --surface: #ffffff; --text: #1d1f24; --muted: #5d6470;
+    --border: #e3e0d8; --accent: #1f7a5a; --accent-2: #c2410c; --code-bg: #f3f1ec;
+    --hl: #fde68a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14161a; --surface: #1c1f25; --text: #e8e6e1; --muted: #9aa1ad;
+      --border: #2d3139; --accent: #4cc38a; --accent-2: #fb923c; --code-bg: #23272e;
+      --hl: #78590f;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14161a; --surface: #1c1f25; --text: #e8e6e1; --muted: #9aa1ad;
+    --border: #2d3139; --accent: #4cc38a; --accent-2: #fb923c; --code-bg: #23272e;
+    --hl: #78590f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.75 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 80px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.6rem; margin: 0; }
+  h2 { font-size: 1.2rem; margin-top: 2.2em; border-bottom: 1px solid var(--border); padding-bottom: .3em; }
+  .sub { color: var(--muted); margin: .2em 0 0; }
+  .toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .toggle button { border: 0; background: transparent; color: var(--muted); padding: 6px 14px; cursor: pointer; font: inherit; }
+  .toggle button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  [data-lang="ja"] [lang="en"]:not(html), [data-lang="en"] [lang="ja"]:not(html) { display: none !important; }
+  code { background: var(--code-bg); padding: .1em .35em; border-radius: 4px; font-size: .92em; }
+  pre { background: var(--code-bg); padding: 14px; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 16px 0; }
+  .viz { width: 100%; }
+  .viz canvas, .viz svg { width: 100%; height: auto; display: block; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .controls button { border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 6px 12px; border-radius: 8px; cursor: pointer; font: inherit; }
+  .controls input[type=range] { flex: 1; min-width: 120px; }
+  .status { color: var(--muted); font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  footer { color: var(--muted); font-size: .85rem; margin-top: 3em; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Day 1: <span lang="ja">ほこりまみれの倉庫</span><span lang="en">Dusty Shed</span></h1>
+      <p class="sub">Advent of Code 2026 · <a href="https://adventofcode.com/2026/day/1">puzzle</a> · <a href="../src/main.rs">src/main.rs</a></p>
+    </div>
+    <div class="toggle" role="group" aria-label="Language">
+      <button type="button" data-set-lang="ja" aria-pressed="true">日本語</button>
+      <button type="button" data-set-lang="en" aria-pressed="false">English</button>
+    </div>
+  </header>
+
+  <h2><span lang="ja">問題の概要</span><span lang="en">Problem summary</span></h2>
+  <p lang="ja">倉庫に積まれたコンテナには、それぞれ中身の種類を表す ID 番号が付いています。入力は 1 行に 1 つずつ並んだ ID のリストです。<strong>最も多く登場する ID を上位 3 つ</strong>見つけ、その 3 つの ID を<strong>掛け合わせた値</strong>を答えます。</p>
+  <p lang="en">Every container in the shed carries an ID number for the kind of thing inside. The input is a list of IDs, one per line. Find the <strong>three IDs that occur most often</strong> and answer with <strong>their product</strong>.</p>
+  <div class="card">
+    <p lang="ja">例題では 57 が 6 回、43 が 5 回、76 が 4 回登場するので、答えは 57 × 43 × 76 = <code>186276</code> です。</p>
+    <p lang="en">In the example, 57 appears 6 times, 43 five times and 76 four times, so the answer is 57 × 43 × 76 = <code>186276</code>.</p>
+  </div>
+
+  <h2><span lang="ja">ビジュアライズ</span><span lang="en">Visualization</span></h2>
+  <div class="card viz">
+    <canvas id="viz" width="760" height="320"></canvas>
+    <div class="controls">
+      <button type="button" id="play"><span lang="ja">再生</span><span lang="en">Play</span></button>
+      <button type="button" id="step"><span lang="ja">1ステップ</span><span lang="en">Step</span></button>
+      <button type="button" id="reset"><span lang="ja">リセット</span><span lang="en">Reset</span></button>
+      <input type="range" id="speed" min="1" max="20" value="6" aria-label="speed">
+      <span class="status" id="status"></span>
+    </div>
+  </div>
+
+  <h2><span lang="ja">Part 1 の考え方</span><span lang="en">Part 1 approach</span></h2>
+  <p lang="ja">「何回出てきたか」を数える典型的な<strong>頻度カウント</strong>の問題です。</p>
+  <p lang="en">This is a classic <strong>frequency count</strong>.</p>
+  <ol lang="ja">
+    <li>各行を整数に変換し、<code>HashMap&lt;ID, 回数&gt;</code> に加算していく。</li>
+    <li>(ID, 回数) の組を「回数の降順、同数なら ID の昇順」で並べる。順序を決めておくと結果が常に同じになる。</li>
+    <li>先頭 3 つの ID を掛け合わせる。3 位が同数で並んだ場合は警告を出す (問題の前提では起きないはず)。</li>
+  </ol>
+  <ol lang="en">
+    <li>Parse each line and increment its counter in a <code>HashMap&lt;id, count&gt;</code>.</li>
+    <li>Sort the (id, count) pairs by count descending, then id ascending, so the result is deterministic.</li>
+    <li>Multiply the first three ids. A tie for third place prints a warning (the puzzle implies it never happens).</li>
+  </ol>
+<pre><code>fn part1(input: &amp;str) -&gt; u64 {
+    let r = ranked(input);           // [(id, count)] sorted
+    r.iter().take(3).map(|&amp;(id, _)| id).product()
+}</code></pre>
+  <p lang="ja">上位 k 個だけ欲しいので、全体をソートせずに <code>select_nth_unstable</code> やヒープで O(n) / O(n log k) にもできますが、種類数は小さいので素直にソートしています。</p>
+  <p lang="en">Since only the top k are needed, <code>select_nth_unstable</code> or a heap would give O(n) / O(n log k), but the number of distinct IDs is small, so a plain sort keeps the code simple.</p>
+
+  <h2><span lang="ja">Part 2 の考え方</span><span lang="en">Part 2 approach</span></h2>
+  <p lang="ja">Part 1 の正解後に公開されます。解けたら追記します。</p>
+  <p lang="en">Unlocked after Part 1 is accepted; this section will be filled in then.</p>
+
+  <h2><span lang="ja">計算量</span><span lang="en">Complexity</span></h2>
+  <p lang="ja">行数を n、異なる ID の数を m とすると、カウントが O(n)、ソートが O(m log m)。メモリは O(m)。</p>
+  <p lang="en">With n lines and m distinct IDs: counting is O(n), sorting O(m log m), memory O(m).</p>
+
+  <footer>
+    <span lang="ja">問題文と入力は Advent of Code の方針に従いリポジトリに含めていません。</span>
+    <span lang="en">Puzzle text and inputs are not included, per Advent of Code's policy.</span>
+  </footer>
+</main>
+<script>
+(() => {
+  const root = document.documentElement;
+  const setLang = (l) => {
+    root.dataset.lang = l; root.lang = l;
+    document.querySelectorAll("[data-set-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.setLang === l)));
+    try { localStorage.setItem("aoc-lang", l); } catch (e) {}
+    window.dispatchEvent(new CustomEvent("langchange", { detail: l }));
+  };
+  document.querySelectorAll("[data-set-lang]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.setLang)));
+  let saved = null;
+  try { saved = localStorage.getItem("aoc-lang"); } catch (e) {}
+  setLang(saved === "en" || saved === "ja" ? saved : "ja");
+})();
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const t = (ja, en) => document.documentElement.dataset.lang === "en" ? en : ja;
+
+// ---- visualization: frequency count of the example ----
+const DATA = [57,57,55,57,76,78,57,45,43,78,43,76,43,78,57,45,57,76,43,43,76];
+const cv = document.getElementById("viz"), ctx = cv.getContext("2d");
+const statusEl = document.getElementById("status");
+let i = 0, playing = false, acc = 0, counts = new Map(), phase = "scan";
+function reset() { i = 0; counts = new Map(); phase = "scan"; acc = 0; draw(); }
+function step() {
+  if (i < DATA.length) { counts.set(DATA[i], (counts.get(DATA[i]) || 0) + 1); i++; }
+  else phase = "done";
+  draw();
+}
+function ranked() { return [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0]); }
+function draw() {
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.font = "13px ui-monospace, Menlo, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  // input tape
+  const cw = Math.min(34, (W - 20) / DATA.length);
+  DATA.forEach((v, k) => {
+    const x = 10 + k * cw;
+    ctx.fillStyle = k === i - 1 ? css("--accent-2") : k < i ? css("--code-bg") : css("--surface");
+    ctx.strokeStyle = css("--border"); ctx.fillRect(x, 14, cw - 3, 28); ctx.strokeRect(x, 14, cw - 3, 28);
+    ctx.fillStyle = k === i - 1 ? "#fff" : k < i ? css("--muted") : css("--text");
+    ctx.fillText(v, x + (cw - 3) / 2, 28);
+  });
+  // histogram (fixed id order for stable layout)
+  const ids = [...new Set(DATA)].sort((a, b) => a - b);
+  const r = ranked(), top = new Set(phase === "done" ? r.slice(0, 3).map(e => e[0]) : []);
+  const max = 6, base = H - 30, bw = (W - 40) / ids.length;
+  ids.forEach((id, k) => {
+    const c = counts.get(id) || 0, h = (c / max) * (base - 80), x = 20 + k * bw;
+    ctx.fillStyle = top.has(id) ? css("--accent") : css("--muted");
+    ctx.globalAlpha = top.has(id) || phase !== "done" ? 1 : .35;
+    ctx.fillRect(x + 8, base - h, bw - 16, h);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = css("--text"); ctx.fillText(id, x + bw / 2, base + 14);
+    if (c) ctx.fillText("×" + c, x + bw / 2, base - h - 10);
+  });
+  if (phase === "done") {
+    const t3 = r.slice(0, 3).map(e => e[0]);
+    statusEl.textContent = t("上位3: ", "Top 3: ") + t3.join(" × ") + " = " + t3.reduce((a, b) => a * b, 1);
+  } else statusEl.textContent = t("読み込み ", "Read ") + i + " / " + DATA.length;
+}
+function tick(ts) {
+  if (!playing) return;
+  const interval = 1000 / document.getElementById("speed").value;
+  if (ts - acc >= interval) { acc = ts; step(); if (phase === "done") { playing = false; setPlayLabel(); return; } }
+  requestAnimationFrame(tick);
+}
+function setPlayLabel() {
+  document.getElementById("play").innerHTML = playing
+    ? '<span lang="ja">一時停止</span><span lang="en">Pause</span>'
+    : '<span lang="ja">再生</span><span lang="en">Play</span>';
+}
+document.getElementById("play").onclick = () => { if (phase === "done") reset(); playing = !playing; setPlayLabel(); if (playing) requestAnimationFrame(tick); };
+document.getElementById("step").onclick = () => { playing = false; setPlayLabel(); step(); };
+document.getElementById("reset").onclick = () => { playing = false; setPlayLabel(); reset(); };
+window.addEventListener("langchange", draw);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+reset();
+</script>
+</body>
+</html>
