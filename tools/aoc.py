@@ -26,6 +26,7 @@ import html
 import json
 import os
 import re
+import ssl
 import subprocess
 import sys
 import time
@@ -44,6 +45,11 @@ USER_AGENT = os.environ.get(
 )
 # 公開は毎日 0:00 EST (UTC-5) = 14:00 JST
 RELEASE_TZ = dt.timezone(dt.timedelta(hours=-5))
+# python.org 版 Python は証明書ストアを持たないことがあるので macOS の CA バンドルも読む
+SSL_CTX = ssl.create_default_context()
+for _ca in ("/etc/ssl/cert.pem", "/opt/homebrew/etc/ca-certificates/cert.pem"):
+    if os.path.exists(_ca):
+        SSL_CTX.load_verify_locations(_ca)
 MIN_INTERVAL = 3.0  # リクエスト間の最小間隔 (秒)
 _last_request = 0.0
 
@@ -98,7 +104,7 @@ def request(path: str, data: dict | None = None) -> str:
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=30) as r:
+        with urllib.request.urlopen(req, timeout=30, context=SSL_CTX) as r:
             _last_request = time.time()
             return r.read().decode()
     except urllib.error.HTTPError as e:
