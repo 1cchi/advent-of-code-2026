@@ -167,7 +167,7 @@ def cmd_fetch(day: int, force: bool = False) -> None:
     if not is_released(day):
         sys.exit(f"Day {day} is not released yet ({release_time(day).astimezone()}).")
     d = day_dir(day)
-    if not d.exists():
+    if not (d / "Cargo.toml").exists():
         cmd_new(day)
     page = request(f"/day/{day}")
     articles = re.findall(r"<article[^>]*>(.*?)</article>", page, flags=re.S)
