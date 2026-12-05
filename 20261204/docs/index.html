@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ja" data-lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AoC 2026 Day 4</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --surface: #ffffff; --text: #1d1f24; --muted: #5d6470;
+    --border: #e3e0d8; --accent: #1f7a5a; --accent-2: #c2410c; --code-bg: #f3f1ec;
+    --hl: #fde68a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14161a; --surface: #1c1f25; --text: #e8e6e1; --muted: #9aa1ad;
+      --border: #2d3139; --accent: #4cc38a; --accent-2: #fb923c; --code-bg: #23272e;
+      --hl: #78590f;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14161a; --surface: #1c1f25; --text: #e8e6e1; --muted: #9aa1ad;
+    --border: #2d3139; --accent: #4cc38a; --accent-2: #fb923c; --code-bg: #23272e;
+    --hl: #78590f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.75 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 80px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.6rem; margin: 0; }
+  h2 { font-size: 1.2rem; margin-top: 2.2em; border-bottom: 1px solid var(--border); padding-bottom: .3em; }
+  .sub { color: var(--muted); margin: .2em 0 0; }
+  .toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .toggle button { border: 0; background: transparent; color: var(--muted); padding: 6px 14px; cursor: pointer; font: inherit; }
+  .toggle button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  [data-lang="ja"] [lang="en"]:not(html), [data-lang="en"] [lang="ja"]:not(html) { display: none !important; }
+  code { background: var(--code-bg); padding: .1em .35em; border-radius: 4px; font-size: .92em; }
+  pre { background: var(--code-bg); padding: 14px; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 16px 0; }
+  .viz { width: 100%; }
+  .viz canvas, .viz svg { width: 100%; height: auto; display: block; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .controls button { border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 6px 12px; border-radius: 8px; cursor: pointer; font: inherit; }
+  .controls input[type=range] { flex: 1; min-width: 120px; }
+  .status { color: var(--muted); font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  footer { color: var(--muted); font-size: .85rem; margin-top: 3em; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Day 4: <span lang="ja">危険な桟橋</span><span lang="en">Perilous Pier</span></h1>
+      <p class="sub">Advent of Code 2026 · <a href="https://adventofcode.com/2026/day/4">puzzle</a> · <a href="../src/main.rs">src/main.rs</a></p>
+    </div>
+    <div class="toggle" role="group" aria-label="Language">
+      <button type="button" data-set-lang="ja" aria-pressed="true">日本語</button>
+      <button type="button" data-set-lang="en" aria-pressed="false">English</button>
+    </div>
+  </header>
+
+  <h2><span lang="ja">問題の概要</span><span lang="en">Problem summary</span></h2>
+  <p lang="ja">コンテナのバーコードは 6 色 (<code>r o y g b v</code>) の列で、読めない位置は <code>?</code> になっています。プリンタは与えた命令列 (色の列) を<strong>必要な長さまで繰り返して</strong>印刷するので、各バーコードを再現できる<strong>最短の命令列の長さ</strong>を求めます。<code>?</code> の位置は何色でも構いません。Part 1 は行ごとの最短長の合計、Part 2 は改行を取り除いて全体を 1 本のバーコードとみなしたときの最短長です。</p>
+  <p lang="en">Each container barcode is a string over six colors (<code>r o y g b v</code>), with unreadable spots shown as <code>?</code>. The printer <strong>repeats</strong> the instruction list until the barcode is long enough, so for each barcode we want the <strong>length of the shortest instruction list</strong> that reproduces it; a <code>?</code> may be any color. Part 1 sums that length over all lines; Part 2 removes the newlines and treats the whole input as one long barcode.</p>
+  <div class="card">
+    <p lang="ja">例: <code>rgbrgbrgbr</code> → 3、<code>?rv</code> → 2 (<code>vr</code>)、<code>o??v???y</code> → 5、<code>??bg?v??</code> → 4、<code>??b?????</code> → 1、<code>???</code> → 1。合計 <code>16</code>。</p>
+    <p lang="en">Example: <code>rgbrgbrgbr</code> → 3, <code>?rv</code> → 2 (<code>vr</code>), <code>o??v???y</code> → 5, <code>??bg?v??</code> → 4, <code>??b?????</code> → 1, <code>???</code> → 1. Total <code>16</code>.</p>
+  </div>
+
+  <h2><span lang="ja">ビジュアライズ</span><span lang="en">Visualization</span></h2>
+  <div class="card viz">
+    <div class="controls" style="margin:0 0 10px">
+      <label for="ex"><span lang="ja">例題</span><span lang="en">Example</span></label>
+      <select id="ex"></select>
+    </div>
+    <canvas id="viz" width="760" height="360"></canvas>
+    <p lang="ja" class="status">周期 p ごとにバーコードを幅 p で折り返し、各列 (= 同じ命令で印刷される位置) の既知の色が揃っているかを調べます。赤は矛盾、緑は OK。</p>
+    <p lang="en" class="status">For each period p the barcode is wrapped into rows of width p; every column (positions printed by the same instruction) must agree on its known colors. Red = conflict, green = OK.</p>
+    <div class="controls">
+      <button type="button" id="play"><span lang="ja">再生</span><span lang="en">Play</span></button>
+      <button type="button" id="step"><span lang="ja">1ステップ</span><span lang="en">Step</span></button>
+      <button type="button" id="reset"><span lang="ja">リセット</span><span lang="en">Reset</span></button>
+      <input type="range" id="speed" min="1" max="20" value="6" aria-label="speed">
+      <span class="status" id="status"></span>
+    </div>
+  </div>
+
+  <h2><span lang="ja">Part 1 の考え方</span><span lang="en">Part 1 approach</span></h2>
+  <p lang="ja">命令列の長さを p とすると、位置 i は命令 <code>i mod p</code> で印刷されます。したがって長さ p で再現できる条件は「同じ剰余 <code>i mod p</code> を持つ位置どうしで、<code>?</code> 以外の色がすべて一致する」ことです。各剰余類で最初に見つかった色を覚え、異なる色が出たら失敗。p = 1, 2, 3, … と順に試し、最初に成功した p が答えです (p = 長さなら必ず成功するので、全部 <code>?</code> でも 1 で止まります)。</p>
+  <p lang="en">With an instruction list of length p, position i is printed by instruction <code>i mod p</code>. So length p works iff, within every residue class <code>i mod p</code>, all non-<code>?</code> colors are equal. Remember the first color seen in each class and fail on a mismatch. Try p = 1, 2, 3, … and return the first that works (p = length always works, and an all-<code>?</code> line stops at 1).</p>
+<pre><code>fn fits_period(code: &amp;[u8], p: usize) -&gt; bool {
+    (0..p).all(|r| {
+        let mut seen = b'?';
+        code.iter().skip(r).step_by(p).all(|&amp;c| { /* '?' は無視, 色が食い違えば false */ })
+    })
+}</code></pre>
+
+  <h2><span lang="ja">Part 2 の考え方</span><span lang="en">Part 2 approach</span></h2>
+  <p lang="ja">空白を取り除いて 1 本の長い列にし、Part 1 と同じ最小周期の探索をそのまま適用します。注意点は「各周期の判定は列全体を見る」ことだけで、実入力 (2 万文字程度) でも素朴な探索で十分速く終わります。例題の 14 行を連結した 70 文字のバーコードでは最小 <code>16</code> になります。</p>
+  <p lang="en">Strip all whitespace into one long string and run the same minimal-period search. Each candidate period still scans the whole string, but the real input (about twenty thousand characters) finishes quickly with the straightforward search. The 14-line example joins into a 70-character barcode whose answer is <code>16</code>.</p>
+
+  <h2><span lang="ja">計算量</span><span lang="en">Complexity</span></h2>
+  <p lang="ja">長さ n、答え P として、各周期の判定が O(n) なので最悪 O(n·P) ≤ O(n²)。失敗する周期は矛盾が見つかった時点で打ち切られるので、実際はもっと速いです。メモリは O(1) (Part 2 は連結した列の O(n))。</p>
+  <p lang="en">For length n and answer P, each check is O(n), so O(n·P) ≤ O(n²) in the worst case; failing periods usually stop at the first conflict, so it is faster in practice. Extra memory is O(1) (O(n) for the joined string in Part 2).</p>
+
+  <footer>
+    <span lang="ja">問題文と入力は Advent of Code の方針に従いリポジトリに含めていません。</span>
+    <span lang="en">Puzzle text and inputs are not included, per Advent of Code's policy.</span>
+  </footer>
+</main>
+<script>
+(() => {
+  const root = document.documentElement;
+  const setLang = (l) => {
+    root.dataset.lang = l; root.lang = l;
+    document.querySelectorAll("[data-set-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.setLang === l)));
+    try { localStorage.setItem("aoc-lang", l); } catch (e) {}
+    window.dispatchEvent(new CustomEvent("langchange", { detail: l }));
+  };
+  document.querySelectorAll("[data-set-lang]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.setLang)));
+  let saved = null;
+  try { saved = localStorage.getItem("aoc-lang"); } catch (e) {}
+  setLang(saved === "en" || saved === "ja" ? saved : "ja");
+})();
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const t = (ja, en) => document.documentElement.dataset.lang === "en" ? en : ja;
+
+// ---- visualization ----
+const EXAMPLES = ["rgbrgbrgbr", "?rv", "o??v???y", "??bg?v??", "??b?????", "???",
+  "rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r"];
+const COLORS = { r: "#dc2626", o: "#ea580c", y: "#eab308", g: "#16a34a", b: "#2563eb", v: "#7c3aed" };
+const sel = document.getElementById("ex");
+EXAMPLES.forEach((e, i) => { const o = document.createElement("option"); o.value = i;
+  o.textContent = (i === 6 ? "Part 2 · " : "Part 1 · ") + (e.length > 16 ? e.slice(0, 14) + "… (" + e.length + ")" : e); sel.appendChild(o); });
+const cv = document.getElementById("viz"), ctx = cv.getContext("2d");
+const statusEl = document.getElementById("status");
+let code, p, col, colState, done, timer = null;
+function reset() {
+  code = EXAMPLES[+sel.value]; p = 1; col = 0; colState = []; done = false; draw();
+}
+function checkCol(c) {
+  let seen = null;
+  for (let i = c; i < code.length; i += p) {
+    const ch = code[i];
+    if (ch === "?") continue;
+    if (seen === null) seen = ch; else if (seen !== ch) return { ok: false, color: seen };
+  }
+  return { ok: true, color: seen };
+}
+function step() {
+  if (done) return;
+  if (col >= p) { // all columns fine
+    done = true; draw(); return;
+  }
+  const r = checkCol(col);
+  colState[col] = r;
+  if (!r.ok) { // move to next period after showing conflict
+    draw(); col = -1; return;
+  }
+  col++;
+  if (col >= p) done = true;
+  draw();
+}
+function advance() {
+  if (col === -1) { p++; col = 0; colState = []; draw(); return; }
+  step();
+}
+function draw() {
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = css("--text"); ctx.font = "15px system-ui, sans-serif";
+  ctx.fillText(t("周期 p = ", "period p = ") + p + "   " + t("長さ ", "length ") + code.length, 12, 22);
+  const rows = Math.ceil(code.length / p);
+  const size = Math.max(8, Math.min(34, Math.floor((W - 40) / p), Math.floor((H - 80) / rows)));
+  const x0 = 20, y0 = 50;
+  // column backgrounds
+  for (let c = 0; c < p; c++) {
+    const st = colState[c];
+    if (!st) continue;
+    ctx.fillStyle = st.ok ? "rgba(22,163,74,0.22)" : "rgba(220,38,38,0.28)";
+    ctx.fillRect(x0 + c * size - 2, y0 - 4, size, rows * size + 8);
+  }
+  for (let i = 0; i < code.length; i++) {
+    const r = Math.floor(i / p), c = i % p, ch = code[i];
+    const x = x0 + c * size, y = y0 + r * size;
+    if (ch === "?") {
+      const st = colState[c];
+      ctx.fillStyle = st && st.ok && st.color ? COLORS[st.color] + "55" : css("--code-bg");
+      ctx.fillRect(x, y, size - 4, size - 4);
+      if (size >= 14) { ctx.fillStyle = css("--muted"); ctx.font = (size * 0.5 | 0) + "px monospace";
+        ctx.fillText("?", x + size * 0.3, y + size * 0.62); }
+    } else {
+      ctx.fillStyle = COLORS[ch]; ctx.fillRect(x, y, size - 4, size - 4);
+      if (size >= 14) { ctx.fillStyle = "#fff"; ctx.font = (size * 0.5 | 0) + "px monospace";
+        ctx.fillText(ch, x + size * 0.3, y + size * 0.62); }
+    }
+  }
+  if (col === -1) ctx.fillStyle = css("--accent-2"), ctx.fillText(t("矛盾 → p を 1 増やす", "conflict → try p + 1"), 260, 22);
+  if (done) {
+    const instr = colState.map(s => s.color || "r").join("");
+    ctx.fillStyle = css("--accent"); ctx.font = "bold 15px system-ui, sans-serif";
+    ctx.fillText(t("答え: ", "answer: ") + p + "  (" + (instr.length > 24 ? instr.slice(0, 24) + "…" : instr) + ")", 260, 22);
+  }
+  statusEl.textContent = done ? t("完了", "done") : "p=" + p + (col >= 0 ? ", col " + col : "");
+}
+const speed = document.getElementById("speed");
+function tick() { advance(); if (done) stop(); else timer = setTimeout(tick, 1100 / +speed.value); }
+function stop() { clearTimeout(timer); timer = null; }
+document.getElementById("play").onclick = () => { if (timer) stop(); else { if (done) reset(); tick(); } };
+document.getElementById("step").onclick = () => { stop(); advance(); };
+document.getElementById("reset").onclick = () => { stop(); reset(); };
+sel.onchange = () => { stop(); reset(); };
+window.addEventListener("langchange", () => code && draw());
+reset();
+</script>
+</body>
+</html>
