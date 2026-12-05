@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ja" data-lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AoC 2026 Day 5</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --surface: #ffffff; --text: #1d1f24; --muted: #5d6470;
+    --border: #e3e0d8; --accent: #1f7a5a; --accent-2: #c2410c; --code-bg: #f3f1ec;
+    --hl: #fde68a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14161a; --surface: #1c1f25; --text: #e8e6e1; --muted: #9aa1ad;
+      --border: #2d3139; --accent: #4cc38a; --accent-2: #fb923c; --code-bg: #23272e;
+      --hl: #78590f;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14161a; --surface: #1c1f25; --text: #e8e6e1; --muted: #9aa1ad;
+    --border: #2d3139; --accent: #4cc38a; --accent-2: #fb923c; --code-bg: #23272e;
+    --hl: #78590f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.75 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 80px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.6rem; margin: 0; }
+  h2 { font-size: 1.2rem; margin-top: 2.2em; border-bottom: 1px solid var(--border); padding-bottom: .3em; }
+  .sub { color: var(--muted); margin: .2em 0 0; }
+  .toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .toggle button { border: 0; background: transparent; color: var(--muted); padding: 6px 14px; cursor: pointer; font: inherit; }
+  .toggle button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  [data-lang="ja"] [lang="en"]:not(html), [data-lang="en"] [lang="ja"]:not(html) { display: none !important; }
+  code { background: var(--code-bg); padding: .1em .35em; border-radius: 4px; font-size: .92em; }
+  pre { background: var(--code-bg); padding: 14px; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 16px 0; }
+  .viz { width: 100%; }
+  .viz canvas, .viz svg { width: 100%; height: auto; display: block; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .controls button { border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 6px 12px; border-radius: 8px; cursor: pointer; font: inherit; }
+  .controls input[type=range] { flex: 1; min-width: 120px; }
+  .status { color: var(--muted); font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  footer { color: var(--muted); font-size: .85rem; margin-top: 3em; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; color: var(--muted); font-size:.9rem; margin-top:6px; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-1px; margin-right:4px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Day 5: <span lang="ja">リズミカルな工場</span><span lang="en">Rhythmic Factory</span></h1>
+      <p class="sub">Advent of Code 2026 · <a href="https://adventofcode.com/2026/day/5">puzzle</a> · <a href="../src/main.rs">src/main.rs</a></p>
+    </div>
+    <div class="toggle" role="group" aria-label="Language">
+      <button type="button" data-set-lang="ja" aria-pressed="true">日本語</button>
+      <button type="button" data-set-lang="en" aria-pressed="false">English</button>
+    </div>
+  </header>
+
+  <h2><span lang="ja">問題の概要</span><span lang="en">Problem summary</span></h2>
+  <p lang="ja">画面に <code>0</code> が表示された「ちょっと変わった電子レンジ」があり、入力として押せるボタンの一覧が与えられます。ボタンの種類は 6 つ:
+    数字 <code>A</code> を末尾に付け足す <code>[A]</code>(画面が 0 なら置き換え)、<code>A</code> 倍する <code>[*A]</code>、<code>A</code> で割って切り捨てる <code>[/A]</code>、
+    10 進表記中の <code>A</code> をすべて <code>B</code> に置換する <code>[A-&gt;B]</code>、表示を 8 進表記の数字列に読み替える <code>[oct]</code>、末尾 1 桁を消す <code>[bksp]</code>。</p>
+  <p lang="ja"><b>Part 1</b>: 3 回以下の押下で到達できる値(重複なし)の合計。<b>Part 2</b>: 画面は 4 桁までで、5 桁以上になる押下は「何も起きない」。押す回数に制限なしで到達できる値の合計。
+    例 <code>[9] [*9] [/2] [1-&gt;9] [oct] [bksp]</code> では Part 1 が 22 個で合計 4268、Part 2 は 35332647。</p>
+  <p lang="en">A "fancy microwave" starts with <code>0</code> on its screen, and the input lists its buttons. Six kinds exist:
+    <code>[A]</code> appends the digits of <code>A</code> (replacing a lone 0), <code>[*A]</code> multiplies, <code>[/A]</code> integer-divides,
+    <code>[A-&gt;B]</code> replaces every <code>A</code> in the decimal text by <code>B</code>, <code>[oct]</code> reinterprets the value as its octal digit string, and <code>[bksp]</code> drops the last digit.</p>
+  <p lang="en"><b>Part 1</b>: sum of the distinct values reachable in at most three presses. <b>Part 2</b>: the screen holds at most four digits, and a press that would overflow does nothing; sum every value reachable with unlimited presses.
+    For the example <code>[9] [*9] [/2] [1-&gt;9] [oct] [bksp]</code>, Part 1 finds 22 values summing to 4268, and Part 2 gives 35332647.</p>
+
+  <h2><span lang="ja">ビジュアライズ ① — 3 回以内の BFS (Part 1)</span><span lang="en">Visualization ① — BFS up to 3 presses (Part 1)</span></h2>
+  <div class="card viz">
+    <canvas id="viz" width="760" height="420"></canvas>
+    <div class="controls">
+      <button type="button" id="play"><span lang="ja">再生</span><span lang="en">Play</span></button>
+      <button type="button" id="step"><span lang="ja">1ステップ</span><span lang="en">Step</span></button>
+      <button type="button" id="reset"><span lang="ja">リセット</span><span lang="en">Reset</span></button>
+      <input type="range" id="speed" min="1" max="20" value="6" aria-label="speed">
+      <span class="status" id="status"></span>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--accent)"></i><span lang="ja">新しく到達</span><span lang="en">newly reached</span></span>
+      <span><i style="background:var(--accent-2)"></i><span lang="ja">既に到達済み (捨てる)</span><span lang="en">already seen (dropped)</span></span>
+    </div>
+  </div>
+
+  <h2><span lang="ja">ビジュアライズ ② — 0〜9999 の状態空間 (Part 2)</span><span lang="en">Visualization ② — the 0..9999 state space (Part 2)</span></h2>
+  <div class="card viz">
+    <canvas id="grid" width="760" height="420"></canvas>
+    <div class="controls">
+      <button type="button" id="play2"><span lang="ja">再生</span><span lang="en">Play</span></button>
+      <button type="button" id="reset2"><span lang="ja">リセット</span><span lang="en">Reset</span></button>
+      <span class="status" id="status2"></span>
+    </div>
+    <p class="legend"><span lang="ja">1 マス = 1 つの値 (左上が 0、1 行 100 個)。押下回数(BFS の層)ごとに色が濃くなります。</span><span lang="en">One cell per value (0 at top-left, 100 per row). Colour darkens with the BFS layer (number of presses).</span></p>
+  </div>
+
+  <h2><span lang="ja">Part 1 の考え方</span><span lang="en">Part 1 approach</span></h2>
+  <p lang="ja">各ボタンは「値 → 値」の関数なので、0 を始点にした幅優先探索 (BFS) をちょうど 3 層ぶん回すだけです。
+    訪問済み集合 <code>seen</code> に入れた値だけを次の層の候補 (frontier) にすれば、同じ値を何度も展開しません。
+    <code>[A-&gt;B]</code> と <code>[oct]</code> は 10 進/8 進の文字列にしてから処理するのが一番素直です。3 回程度なら値は小さいので <code>u128</code> で十分(念のため乗算は <code>checked_mul</code>)。</p>
+  <p lang="en">Every button is a function from value to value, so run a breadth-first search from 0 for exactly three layers.
+    Only values newly inserted into the <code>seen</code> set go into the next frontier, so nothing is expanded twice.
+    <code>[A-&gt;B]</code> and <code>[oct]</code> are easiest done on the decimal / octal string. With three presses values stay small; <code>u128</code> with <code>checked_mul</code> is plenty.</p>
+  <pre><code>seen = {0}; frontier = [0]
+repeat 3 times:
+    next = []
+    for v in frontier, for b in buttons:
+        w = press(v, b)
+        if w not in seen: seen.add(w); next.push(w)
+    frontier = next
+answer = sum(seen)</code></pre>
+
+  <h2><span lang="ja">Part 2 の考え方</span><span lang="en">Part 2 approach</span></h2>
+  <p lang="ja">「4 桁を超える押下は無効」なので、到達し得る値は 0〜9999 の 1 万通りに閉じています。無効な押下は値を変えない = 新しい値を生まないので、BFS で単に「9999 を超えた結果は捨てる」とすれば同じことです。
+    あとは frontier が空になるまで BFS を回せば、到達可能な値がすべて見つかります(Part 1 と同じ関数に上限と層数を引数で渡しているだけ)。</p>
+  <p lang="en">Because a press that would exceed four digits does nothing, the reachable set lives inside 0..9999 — only 10,000 states. A no-op press creates no new value, so in BFS terms we simply discard results above 9999.
+    Run the BFS until the frontier is empty and every reachable value has been found (the same function as Part 1, with a limit and an unbounded layer count).</p>
+
+  <h2><span lang="ja">計算量</span><span lang="en">Complexity</span></h2>
+  <p lang="ja">ボタン数を <i>B</i>、桁数を <i>d</i> とすると、1 回の押下は O(<i>d</i>)。Part 1 は高々 1 + <i>B</i> + <i>B</i>² 個の値を展開するので O(<i>B</i>³·<i>d</i>)。
+    Part 2 は状態数 <i>N</i> = 10⁴ に対して O(<i>N</i>·<i>B</i>·<i>d</i>) ≈ 10⁴ × 9 × 4 で、一瞬で終わります。メモリは O(<i>N</i>)。</p>
+  <p lang="en">With <i>B</i> buttons and <i>d</i> digits, one press costs O(<i>d</i>). Part 1 expands at most 1 + <i>B</i> + <i>B</i>² values: O(<i>B</i>³·<i>d</i>).
+    Part 2 is O(<i>N</i>·<i>B</i>·<i>d</i>) over <i>N</i> = 10⁴ states — about 10⁴ × 9 × 4 operations, effectively instant. Memory O(<i>N</i>).</p>
+
+  <footer>
+    <span lang="ja">問題文と入力は Advent of Code の方針に従いリポジトリに含めていません。</span>
+    <span lang="en">Puzzle text and inputs are not included, per Advent of Code's policy.</span>
+  </footer>
+</main>
+<script>
+(() => {
+  const root = document.documentElement;
+  const setLang = (l) => {
+    root.dataset.lang = l; root.lang = l;
+    document.querySelectorAll("[data-set-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.setLang === l)));
+    try { localStorage.setItem("aoc-lang", l); } catch (e) {}
+    window.dispatchEvent(new CustomEvent("langchange", { detail: l }));
+  };
+  document.querySelectorAll("[data-set-lang]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.setLang)));
+  let saved = null;
+  try { saved = localStorage.getItem("aoc-lang"); } catch (e) {}
+  setLang(saved === "en" || saved === "ja" ? saved : "ja");
+})();
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const t = (ja, en) => document.documentElement.dataset.lang === "en" ? en : ja;
+
+// ---- visualization ----
+const BUTTONS = ["9", "*9", "/2", "1->9", "oct", "bksp"];
+function press(v, b, limit = Infinity) {
+  let w;
+  if (b === "oct") w = parseInt(v.toString(8), 10);
+  else if (b === "bksp") w = Math.floor(v / 10);
+  else if (b[0] === "*") w = v * +b.slice(1);
+  else if (b[0] === "/") w = Math.floor(v / +b.slice(1));
+  else if (b.includes("->")) { const [a, c] = b.split("->"); w = +String(v).split(a).join(c); }
+  else w = v === 0 ? +b : +(String(v) + b);
+  return w <= limit ? w : null;
+}
+// precompute all BFS events for 3 presses
+const events = []; const layerOf = new Map([[0, 0]]); const layers = [[0]];
+for (let d = 0; d < 3; d++) {
+  const next = [];
+  for (const v of layers[d]) for (const b of BUTTONS) {
+    const w = press(v, b);
+    const isNew = !layerOf.has(w);
+    if (isNew) { layerOf.set(w, d + 1); next.push(w); }
+    events.push({ from: v, b, to: w, isNew, d });
+  }
+  layers.push(next);
+}
+const pos = new Map();
+const cv = document.getElementById("viz"), ctx = cv.getContext("2d");
+const colX = [70, 250, 450, 670];
+layers.forEach((L, d) => {
+  const gap = Math.min(60, (cv.height - 60) / Math.max(1, L.length));
+  const y0 = 40 + (cv.height - 50 - gap * (L.length - 1)) / 2;
+  L.forEach((v, i) => pos.set(v, [colX[d], y0 + i * gap]));
+});
+let ei = 0, timer = null;
+const statusEl = document.getElementById("status");
+function draw() {
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.font = "13px system-ui, sans-serif"; ctx.textAlign = "center";
+  ctx.fillStyle = css("--muted");
+  colX.forEach((x, d) => ctx.fillText(t(d + " 回", d + (d === 1 ? " press" : " presses")), x, 20));
+  const shown = new Set([0]);
+  for (let i = 0; i < ei; i++) if (events[i].isNew) shown.add(events[i].to);
+  // edges (only new-node edges, plus the current event)
+  ctx.lineWidth = 1;
+  for (let i = 0; i < ei; i++) {
+    const e = events[i]; if (!e.isNew) continue;
+    const [x1, y1] = pos.get(e.from), [x2, y2] = pos.get(e.to);
+    ctx.strokeStyle = css("--border"); ctx.beginPath(); ctx.moveTo(x1 + 26, y1); ctx.lineTo(x2 - 26, y2); ctx.stroke();
+  }
+  const cur = ei > 0 ? events[ei - 1] : null;
+  if (cur) {
+    const [x1, y1] = pos.get(cur.from), [x2, y2] = pos.get(cur.to);
+    ctx.strokeStyle = cur.isNew ? css("--accent") : css("--accent-2"); ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(x1 + 26, y1);
+    if (cur.isNew) ctx.lineTo(x2 - 26, y2);
+    else ctx.bezierCurveTo(x1 + 90, y1 - 30, x2 + 90, y2 - 30, x2 + 26, y2);
+    ctx.stroke();
+    ctx.fillStyle = ctx.strokeStyle; ctx.font = "bold 13px ui-monospace, monospace";
+    ctx.fillText("[" + cur.b + "]", x1 + 70, y1 - 8);
+  }
+  for (const v of shown) {
+    const [x, y] = pos.get(v);
+    const hot = cur && cur.to === v;
+    ctx.fillStyle = hot ? (cur.isNew ? css("--accent") : css("--accent-2")) : css("--surface");
+    ctx.strokeStyle = cur && cur.from === v ? css("--accent") : css("--border"); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(x - 26, y - 11, 52, 22, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = hot ? "#fff" : css("--text"); ctx.font = "13px ui-monospace, monospace";
+    ctx.fillText(v, x, y + 4.5);
+  }
+  const sum = [...shown].reduce((a, b) => a + b, 0);
+  statusEl.textContent = t(`${ei}/${events.length} 押下を評価 · 到達 ${shown.size} 個 · 合計 ${sum}`,
+    `${ei}/${events.length} presses tried · ${shown.size} reached · sum ${sum}`);
+}
+function stepOnce() { if (ei < events.length) { ei++; draw(); } else stop(); }
+function stop() { clearInterval(timer); timer = null; }
+document.getElementById("step").onclick = () => { stop(); stepOnce(); };
+document.getElementById("reset").onclick = () => { stop(); ei = 0; draw(); };
+document.getElementById("play").onclick = () => {
+  if (timer) return stop();
+  if (ei >= events.length) ei = 0;
+  timer = setInterval(stepOnce, 1200 / +document.getElementById("speed").value);
+};
+window.addEventListener("langchange", draw);
+draw();
+
+// ---- Part 2 grid ----
+const gv = document.getElementById("grid"), g = gv.getContext("2d");
+const LIMIT = 9999, depth = new Int32Array(LIMIT + 1).fill(-1);
+const order = []; { depth[0] = 0; let fr = [0]; order.push([0]);
+  while (fr.length) { const nx = [];
+    for (const v of fr) for (const b of BUTTONS) { const w = press(v, b, LIMIT);
+      if (w !== null && depth[w] < 0) { depth[w] = order.length; nx.push(w); } }
+    if (nx.length) order.push(nx); fr = nx; } }
+let shownLayers = 0, timer2 = null;
+const status2 = document.getElementById("status2");
+function drawGrid() {
+  const cell = Math.min(gv.width / 100, gv.height / 100);
+  const ox = (gv.width - cell * 100) / 2;
+  g.fillStyle = css("--code-bg"); g.fillRect(ox, 0, cell * 100, cell * 100);
+  let count = 0, sum = 0;
+  for (let L = 0; L < shownLayers; L++) for (const v of order[L]) {
+    const a = 0.35 + 0.65 * (L / Math.max(1, order.length - 1));
+    g.globalAlpha = a; g.fillStyle = L === shownLayers - 1 ? css("--accent-2") : css("--accent");
+    g.fillRect(ox + (v % 100) * cell, Math.floor(v / 100) * cell, Math.max(1, cell - 0.4), Math.max(1, cell - 0.4));
+    count++; sum += v;
+  }
+  g.globalAlpha = 1;
+  status2.textContent = t(`層 ${shownLayers}/${order.length} · 到達 ${count} 個 · 合計 ${sum}`,
+    `layer ${shownLayers}/${order.length} · ${count} reached · sum ${sum}`);
+}
+function stop2() { clearInterval(timer2); timer2 = null; }
+document.getElementById("reset2").onclick = () => { stop2(); shownLayers = 0; drawGrid(); };
+document.getElementById("play2").onclick = () => {
+  if (timer2) return stop2();
+  if (shownLayers >= order.length) shownLayers = 0;
+  timer2 = setInterval(() => { if (shownLayers < order.length) { shownLayers++; drawGrid(); } else stop2(); }, 350);
+};
+window.addEventListener("langchange", drawGrid);
+drawGrid();
+</script>
+</body>
+</html>
