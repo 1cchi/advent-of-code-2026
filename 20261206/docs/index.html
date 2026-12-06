@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="ja" data-lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AoC 2026 Day 6</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --surface: #ffffff; --text: #1d1f24; --muted: #5d6470;
+    --border: #e3e0d8; --accent: #1f7a5a; --accent-2: #c2410c; --code-bg: #f3f1ec;
+    --hl: #fde68a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14161a; --surface: #1c1f25; --text: #e8e6e1; --muted: #9aa1ad;
+      --border: #2d3139; --accent: #4cc38a; --accent-2: #fb923c; --code-bg: #23272e;
+      --hl: #78590f;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14161a; --surface: #1c1f25; --text: #e8e6e1; --muted: #9aa1ad;
+    --border: #2d3139; --accent: #4cc38a; --accent-2: #fb923c; --code-bg: #23272e;
+    --hl: #78590f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.75 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 80px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.6rem; margin: 0; }
+  h2 { font-size: 1.2rem; margin-top: 2.2em; border-bottom: 1px solid var(--border); padding-bottom: .3em; }
+  .sub { color: var(--muted); margin: .2em 0 0; }
+  .toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .toggle button { border: 0; background: transparent; color: var(--muted); padding: 6px 14px; cursor: pointer; font: inherit; }
+  .toggle button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  [data-lang="ja"] [lang="en"]:not(html), [data-lang="en"] [lang="ja"]:not(html) { display: none !important; }
+  code { background: var(--code-bg); padding: .1em .35em; border-radius: 4px; font-size: .92em; }
+  pre { background: var(--code-bg); padding: 14px; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 16px 0; }
+  .viz { width: 100%; }
+  .viz canvas, .viz svg { width: 100%; height: auto; display: block; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .controls button { border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 6px 12px; border-radius: 8px; cursor: pointer; font: inherit; }
+  .controls input[type=range] { flex: 1; min-width: 120px; }
+  .status { color: var(--muted); font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  footer { color: var(--muted); font-size: .85rem; margin-top: 3em; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; color: var(--muted); font-size:.9rem; margin-top:6px; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:50%; vertical-align:-1px; margin-right:4px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Day 6: <span lang="ja">見えない飛行場</span><span lang="en">Obscured Airfield</span></h1>
+      <p class="sub">Advent of Code 2026 · <a href="https://adventofcode.com/2026/day/6">puzzle</a> · <a href="../src/main.rs">src/main.rs</a></p>
+    </div>
+    <div class="toggle" role="group" aria-label="Language">
+      <button type="button" data-set-lang="ja" aria-pressed="true">日本語</button>
+      <button type="button" data-set-lang="en" aria-pressed="false">English</button>
+    </div>
+  </header>
+
+  <h2><span lang="ja">問題の概要</span><span lang="en">Problem summary</span></h2>
+  <p lang="ja">飛行場の照明は <b>正方形のグリッド状</b> に並んだライトで、上下左右に隣り合うライト同士が電線でつながっています。ところが配線が絡まっていて形が分かりません。
+    入力は <code>5-7,6,2</code> のような行の並びで、「ライト 5 はライト 7, 6, 2 とつながっている」という意味です(接続は無向。同じ辺が 2 回書かれるとは限らない)。</p>
+  <p lang="ja"><b>Part 1</b>: グリッドの <b>ちょうど真ん中</b> にあるライトの ID を答える。例題 (3×3) では <code>6</code>。<br>
+    <b>Part 2</b>: グリッドを回転・反転(・拡大)して、ID 1, 2, 3 のライトを指定された座標に置いたとき、ID 2026 のライトの座標を答える。
+    例題では 1→<code>11,20</code>、2→<code>10,22</code>、3→<code>12,20</code> と置くと、7 は <code>12,22</code> に来ます。</p>
+  <p lang="en">The airfield lights form a <b>square grid</b>; each light is wired to its orthogonal neighbours. The wiring is tangled, so the layout is unknown.
+    Each input line such as <code>5-7,6,2</code> means "light 5 is wired to lights 7, 6 and 2" (edges are undirected and not necessarily listed from both ends).</p>
+  <p lang="en"><b>Part 1</b>: find the ID of the light <b>exactly in the middle</b> of the grid. In the 3×3 example it is <code>6</code>.<br>
+    <b>Part 2</b>: rotate/flip (and scale) the grid so lights 1, 2 and 3 land on given coordinates, then report where light 2026 ends up.
+    In the example, placing 1→<code>11,20</code>, 2→<code>10,22</code>, 3→<code>12,20</code> puts light 7 at <code>12,22</code>.</p>
+
+  <h2><span lang="ja">ビジュアライズ</span><span lang="en">Visualization</span></h2>
+  <div class="card viz">
+    <canvas id="viz" width="760" height="480"></canvas>
+    <div class="legend">
+      <span><i style="background:var(--accent-2)"></i><span lang="ja">BFS の始点 (隅)</span><span lang="en">BFS source (corner)</span></span>
+      <span><i style="background:var(--accent)"></i><span lang="ja">中心 / ID 1・2・3</span><span lang="en">centre / IDs 1, 2, 3</span></span>
+      <span><i style="background:var(--hl)"></i><span lang="ja">問い合わせ (ID 7)</span><span lang="en">query (ID 7)</span></span>
+    </div>
+    <div class="controls">
+      <button type="button" id="play"><span lang="ja">再生</span><span lang="en">Play</span></button>
+      <button type="button" id="step"><span lang="ja">1ステップ</span><span lang="en">Step</span></button>
+      <button type="button" id="reset"><span lang="ja">リセット</span><span lang="en">Reset</span></button>
+      <input type="range" id="speed" min="1" max="20" value="6" aria-label="speed">
+      <span class="status" id="status"></span>
+    </div>
+  </div>
+
+  <h2><span lang="ja">Part 1 の考え方</span><span lang="en">Part 1 approach</span></h2>
+  <p lang="ja">グラフの形をいちいち復元しなくても、<b>次数</b> と <b>最短距離</b> だけで位置が分かります。
+    n×n グリッドで次数 2 のノードは四隅の 4 つだけです。グリッドグラフの最短距離はマンハッタン距離なので、中心から各隅までの距離はちょうど n−1 で、
+    それ以外のノードでは少なくとも 1 つの隅が n−1 より遠くなります。</p>
+  <p lang="ja">そこで四隅それぞれから BFS を 1 回ずつ行い、「4 つの隅までの距離の最大値」が最小になるノードを中心とします。
+    実入力は 1681 個 (41×41) のライトなので、中心は一意に決まります。</p>
+  <p lang="en">We never need the full layout: <b>degree</b> and <b>shortest-path distance</b> are enough. In an n×n grid only the four corners have degree 2.
+    Grid-graph distance is Manhattan distance, so the centre is exactly n−1 away from every corner, while any other node is farther than n−1 from at least one corner.</p>
+  <p lang="en">So we run one BFS from each corner and pick the node minimising its largest corner distance. The real input has 1681 (41×41) lights, so the centre is unique.</p>
+
+  <h2><span lang="ja">Part 2 の考え方</span><span lang="en">Part 2 approach</span></h2>
+  <p lang="ja"><b>① グリッドに埋め込む</b>: 隅 A を原点 (0,0)、A から距離 n−1 の隅 B を (n−1, 0) と決めると、ノード (x, y) について
+    d<sub>A</sub> = x + y、d<sub>B</sub> = (n−1−x) + y。よって <code>x = (d<sub>A</sub> − d<sub>B</sub> + n − 1) / 2</code>、
+    <code>y = (d<sub>A</sub> + d<sub>B</sub> − n + 1) / 2</code> と、BFS 2 回で全ノードの座標が出ます。どの隅を選んでも結果は回転・反転の違いだけです。</p>
+  <p lang="ja"><b>② 向きを合わせる</b>: 座標を複素数 z = x + iy と見ると、回転＋拡大は複素数 k との掛け算、反転は共役 z̄ です。
+    変換を <code>w = k · f(z − p₁) + t₁</code>(f は恒等か共役)とおき、ID 1 と 2 の組から
+    <code>k = (t₂ − t₁) / f(p₂ − p₁)</code> を計算します。f の 2 通りのうち、k がガウス整数として割り切れて、かつ ID 3 も t₃ に移るほうが正しい向きです。
+    実入力では k の大きさが 1 ではなく(ID 1 と 3 の目標が斜めに離れている)、斜め回転＋拡大になっていますが、同じ式でそのまま扱えます。
+    最後に ID 2026 の座標をこの変換に通せば答えです。</p>
+  <p lang="en"><b>① Embed the grid</b>: put corner A at (0,0) and a corner B at distance n−1 at (n−1, 0). For a node (x, y),
+    d<sub>A</sub> = x + y and d<sub>B</sub> = (n−1−x) + y, so <code>x = (d<sub>A</sub> − d<sub>B</sub> + n − 1) / 2</code> and
+    <code>y = (d<sub>A</sub> + d<sub>B</sub> − n + 1) / 2</code>. Two BFS runs give every coordinate; another choice of corners only differs by a rotation/flip.</p>
+  <p lang="en"><b>② Fix the orientation</b>: treat points as complex numbers z = x + iy. Rotation plus scaling is multiplication by a complex k; a flip is conjugation z̄.
+    With the model <code>w = k · f(z − p₁) + t₁</code> (f = identity or conjugate), lights 1 and 2 give <code>k = (t₂ − t₁) / f(p₂ − p₁)</code>.
+    The right f is the one where k divides exactly as a Gaussian integer and light 3 also lands on t₃.
+    In the real input |k| ≠ 1 (lights 1 and 3 are placed diagonally apart), i.e. a slanted rotation plus scaling, but the same formula handles it.
+    Map light 2026 through the transform to get the answer.</p>
+
+  <h2><span lang="ja">計算量</span><span lang="en">Complexity</span></h2>
+  <p lang="ja">ライト数を V(= n²)、電線数を E(≈ 2V)とすると、Part 1 は BFS 4 回で O(V + E)、Part 2 は BFS 2 回＋定数個の複素数演算で O(V + E)。
+    実入力 (V = 1681) はどちらも一瞬で終わります。</p>
+  <p lang="en">With V (= n²) lights and E (≈ 2V) wires, Part 1 is four BFS runs, O(V + E); Part 2 is two BFS runs plus a constant amount of complex arithmetic, O(V + E).
+    Both finish instantly on the real input (V = 1681).</p>
+
+  <footer>
+    <span lang="ja">問題文と入力は Advent of Code の方針に従いリポジトリに含めていません。</span>
+    <span lang="en">Puzzle text and inputs are not included, per Advent of Code's policy.</span>
+  </footer>
+</main>
+<script>
+(() => {
+  const root = document.documentElement;
+  const setLang = (l) => {
+    root.dataset.lang = l; root.lang = l;
+    document.querySelectorAll("[data-set-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.setLang === l)));
+    try { localStorage.setItem("aoc-lang", l); } catch (e) {}
+    window.dispatchEvent(new CustomEvent("langchange", { detail: l }));
+  };
+  document.querySelectorAll("[data-set-lang]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.setLang)));
+  let saved = null;
+  try { saved = localStorage.getItem("aoc-lang"); } catch (e) {}
+  setLang(saved === "en" || saved === "ja" ? saved : "ja");
+})();
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const t = (ja, en) => document.documentElement.dataset.lang === "en" ? en : ja;
+
+// ---- visualization: untangle the example graph, find the centre, then orient it ----
+(() => {
+  const EXAMPLE = "7-8\n6-9,8\n1-4,6\n5-7,6,2\n9-2,4\n3-1\n8-3";
+  const ANCHORS = [[11, 20], [10, 22], [12, 20]]; // targets for IDs 1, 2, 3
+  const QUERY = 7;
+  // parse (same as main.rs)
+  const ids = [], adj = [], index = new Map();
+  const idx = (id) => { if (!index.has(id)) { index.set(id, ids.length); ids.push(id); adj.push([]); } return index.get(id); };
+  const edges = [];
+  for (const line of EXAMPLE.split("\n")) {
+    const [a, rest] = line.split("-");
+    const u = idx(+a);
+    for (const b of rest.split(",")) {
+      const v = idx(+b);
+      if (!adj[u].includes(v)) { adj[u].push(v); adj[v].push(u); edges.push([u, v]); }
+    }
+  }
+  const N = ids.length;
+  const bfs = (s) => { const d = Array(N).fill(-1); d[s] = 0; const q = [s];
+    while (q.length) { const u = q.shift(); for (const v of adj[u]) if (d[v] < 0) { d[v] = d[u] + 1; q.push(v); } } return d; };
+  const corners = [...Array(N).keys()].filter(i => adj[i].length === 2);
+  const dA = bfs(corners[0]);
+  const side = Math.min(...corners.slice(1).map(c => dA[c]));
+  const B = corners.slice(1).find(c => dA[c] === side);
+  const dB = bfs(B);
+  const grid = [...Array(N).keys()].map(i => [(dA[i] - dB[i] + side) / 2, (dA[i] + dB[i] - side) / 2]);
+  const distAll = corners.map(bfs);
+  const ecc = [...Array(N).keys()].map(i => Math.max(...distAll.map(d => d[i])));
+  const centre = ecc.indexOf(Math.min(...ecc));
+  const at = (id) => index.get(id);
+  // complex helpers
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+  const mul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+  const conj = (a) => [a[0], -a[1]];
+  const div = (a, b) => { const n = mul(a, conj(b)), d = b[0] * b[0] + b[1] * b[1]; return [n[0] / d, n[1] / d]; };
+  const p1 = grid[at(1)], p2 = grid[at(2)], p3 = grid[at(3)];
+  let flip = false, k = null;
+  for (const fl of [false, true]) {
+    const f = (z) => fl ? conj(z) : z;
+    const kk = div(sub(ANCHORS[1], ANCHORS[0]), f(sub(p2, p1)));
+    const w = mul(kk, f(sub(p3, p1)));
+    if (Math.abs(w[0] + ANCHORS[0][0] - ANCHORS[2][0]) < 1e-9 && Math.abs(w[1] + ANCHORS[0][1] - ANCHORS[2][1]) < 1e-9) { flip = fl; k = kk; break; }
+  }
+  const kStr = `${k[0] < 0 ? "−" : ""}${Math.abs(k[0])}${k[1] < 0 ? "−" : "+"}${Math.abs(k[1])}i`;
+  const angle = Math.atan2(k[1], k[0]), scale = Math.hypot(k[0], k[1]);
+  // world positions: before orienting, world = (z - p1) + t1
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const tangled = ids.map(() => [ANCHORS[0][0] - 2.6 + rnd() * 5.2, ANCHORS[0][1] - 2.4 + rnd() * 4.8]);
+  const orient = (z, fT, rT) => { // fT: flip progress, rT: rotation progress
+    let d = sub(z, p1);
+    if (flip) d = [d[0], d[1] * (1 - 2 * fT)];
+    const a = angle * rT, s = 1 + (scale - 1) * rT;
+    const c = Math.cos(a) * s, sn = Math.sin(a) * s;
+    return [d[0] * c - d[1] * sn + ANCHORS[0][0], d[0] * sn + d[1] * c + ANCHORS[0][1]];
+  };
+  // phases
+  const PH = [
+    { n: 30, ja: "絡まった配線 (入力そのまま)", en: "Tangled wiring (input as given)" },
+    { n: 40, ja: `隅 ${ids[corners[0]]} から BFS: 距離 dA`, en: `BFS from corner ${ids[corners[0]]}: distance dA` },
+    { n: 40, ja: `隅 ${ids[B]} から BFS: 距離 dB`, en: `BFS from corner ${ids[B]}: distance dB` },
+    { n: 50, ja: "x=(dA−dB+n−1)/2, y=(dA+dB−n+1)/2 で整列", en: "Lay out with x=(dA−dB+n−1)/2, y=(dA+dB−n+1)/2" },
+    { n: 40, ja: `Part 1: 全隅まで距離 ≤ n−1 のノード = ${ids[centre]}`, en: `Part 1: node within n−1 of every corner = ${ids[centre]}` },
+    { n: 40, ja: flip ? "Part 2: 反転 (共役)" : "Part 2: 反転は不要", en: flip ? "Part 2: flip (conjugate)" : "Part 2: no flip needed" },
+    { n: 50, ja: `Part 2: k=${kStr} で回転`, en: `Part 2: rotate by k=${kStr}` },
+    { n: 60, ja: "", en: "" },
+  ];
+  const total = PH.reduce((a, p) => a + p.n, 0);
+  let frame = 0, playing = false, acc = 0;
+  const cv = document.getElementById("viz"), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  const view = { x0: ANCHORS[0][0] - 5, y0: ANCHORS[0][1] - 3, unit: 66 };
+  const toPx = ([x, y]) => [(x - view.x0) * view.unit + 60, (y - view.y0) * view.unit + 40];
+  const ease = (u) => u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u);
+  const phaseOf = (f) => { let s = 0; for (let i = 0; i < PH.length; i++) { if (f < s + PH[i].n) return [i, (f - s) / PH[i].n]; s += PH[i].n; } return [PH.length - 1, 1]; };
+  function draw() {
+    const [ph, u] = phaseOf(frame);
+    const accent = css("--accent"), accent2 = css("--accent-2"), text = css("--text"), muted = css("--muted"), border = css("--border"), hl = css("--hl"), surface = css("--surface");
+    ctx.clearRect(0, 0, W, H);
+    // pixel grid with target coordinates
+    ctx.strokeStyle = border; ctx.lineWidth = 1; ctx.fillStyle = muted; ctx.font = "12px system-ui";
+    for (let gx = Math.ceil(view.x0); gx <= view.x0 + (W - 60) / view.unit; gx++) {
+      const [px] = toPx([gx, 0]); ctx.beginPath(); ctx.moveTo(px, 30); ctx.lineTo(px, H - 10); ctx.stroke(); ctx.fillText(gx, px - 6, 20);
+    }
+    for (let gy = Math.ceil(view.y0); gy <= view.y0 + (H - 40) / view.unit; gy++) {
+      const [, py] = toPx([0, gy]); ctx.beginPath(); ctx.moveTo(50, py); ctx.lineTo(W - 10, py); ctx.stroke(); ctx.fillText(gy, 18, py + 4);
+    }
+    // positions
+    const pos = ids.map((_, i) => {
+      const g = [grid[i][0] - p1[0] + ANCHORS[0][0], grid[i][1] - p1[1] + ANCHORS[0][1]];
+      if (ph < 3) return tangled[i];
+      if (ph === 3) { const e = ease(u); return [tangled[i][0] * (1 - e) + g[0] * e, tangled[i][1] * (1 - e) + g[1] * e]; }
+      if (ph === 4) return g;
+      if (ph === 5) return orient(grid[i], ease(u), 0);
+      return orient(grid[i], 1, ph === 6 ? ease(u) : 1);
+    });
+    // reveal level for BFS waves
+    const wave = (d) => ph === 1 ? u * (side * 2 + 1) : ph === 2 ? u * (side * 2 + 1) : Infinity;
+    ctx.lineWidth = 2.5; ctx.strokeStyle = muted;
+    for (const [a, b] of edges) { const [x1, y1] = toPx(pos[a]), [x2, y2] = toPx(pos[b]); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+    for (let i = 0; i < N; i++) {
+      const [x, y] = toPx(pos[i]);
+      let fill = surface, stroke = text, label2 = "";
+      if (ph === 1 || ph === 2) {
+        const d = ph === 1 ? dA : dB, src = ph === 1 ? corners[0] : B;
+        if (d[i] <= wave()) { label2 = (ph === 1 ? "dA=" : "dB=") + d[i]; fill = hl; }
+        if (i === src) fill = accent2;
+      }
+      if (ph === 4 && i === centre) fill = accent;
+      if (ph >= 5 && [1, 2, 3].includes(ids[i])) fill = accent;
+      if (ph >= 7 && ids[i] === QUERY) fill = hl;
+      ctx.beginPath(); ctx.arc(x, y, 17, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = stroke; ctx.stroke();
+      ctx.fillStyle = fill === surface || fill === hl ? text : "#fff"; ctx.font = "bold 15px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(ids[i], x, y);
+      if (label2) { ctx.fillStyle = text; ctx.font = "12px system-ui"; ctx.fillText(label2, x, y + 28); }
+      if (ph >= 7 && (ids[i] === QUERY || [1, 2, 3].includes(ids[i]))) {
+        const w = pos[i]; ctx.fillStyle = text; ctx.font = "12px system-ui"; ctx.fillText(`(${Math.round(w[0])},${Math.round(w[1])})`, x, y + 28);
+      }
+      ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
+    }
+    const q = orient(grid[at(QUERY)], 1, 1);
+    const msg = ph === 7 ? t(`Part 2: ID ${QUERY} は (${q[0]},${q[1]})`, `Part 2: ID ${QUERY} is at (${q[0]},${q[1]})`) : t(PH[ph].ja, PH[ph].en);
+    document.getElementById("status").textContent = `${ph + 1}/${PH.length} · ${msg}`;
+  }
+  function tick() {
+    if (!playing) return;
+    acc += +document.getElementById("speed").value / 6;
+    while (acc >= 1) { acc -= 1; frame++; }
+    if (frame >= total - 1) { frame = total - 1; playing = false; setPlay(); }
+    draw(); if (playing) requestAnimationFrame(tick);
+  }
+  const setPlay = () => { document.getElementById("play").innerHTML = playing
+    ? '<span lang="ja">一時停止</span><span lang="en">Pause</span>' : '<span lang="ja">再生</span><span lang="en">Play</span>'; };
+  document.getElementById("play").addEventListener("click", () => {
+    if (frame >= total - 1) frame = 0;
+    playing = !playing; setPlay(); if (playing) requestAnimationFrame(tick);
+  });
+  document.getElementById("step").addEventListener("click", () => {
+    playing = false; setPlay();
+    let s = 0; for (const p of PH) { s += p.n; if (frame < s - 1) { frame = s - 1; break; } }
+    if (frame > total - 1) frame = total - 1; draw();
+  });
+  document.getElementById("reset").addEventListener("click", () => { playing = false; setPlay(); frame = 0; draw(); });
+  window.addEventListener("langchange", draw);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+  draw();
+})();
+</script>
+</body>
+</html>
