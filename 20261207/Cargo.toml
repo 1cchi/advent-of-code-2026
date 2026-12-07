@@ -1,0 +1,8 @@
+[package]
+name = "day20261207"
+version = "0.1.0"
+edition.workspace = true
+
+[[bin]]
+name = "day20261207"
+path = "src/main.rs"

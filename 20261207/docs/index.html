@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ja" data-lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AoC 2026 Day 7</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --surface: #ffffff; --text: #1d1f24; --muted: #5d6470;
+    --border: #e3e0d8; --accent: #1f7a5a; --accent-2: #c2410c; --code-bg: #f3f1ec;
+    --hl: #fde68a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14161a; --surface: #1c1f25; --text: #e8e6e1; --muted: #9aa1ad;
+      --border: #2d3139; --accent: #4cc38a; --accent-2: #fb923c; --code-bg: #23272e;
+      --hl: #78590f;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14161a; --surface: #1c1f25; --text: #e8e6e1; --muted: #9aa1ad;
+    --border: #2d3139; --accent: #4cc38a; --accent-2: #fb923c; --code-bg: #23272e;
+    --hl: #78590f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.75 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 80px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.6rem; margin: 0; }
+  h2 { font-size: 1.2rem; margin-top: 2.2em; border-bottom: 1px solid var(--border); padding-bottom: .3em; }
+  .sub { color: var(--muted); margin: .2em 0 0; }
+  .toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .toggle button { border: 0; background: transparent; color: var(--muted); padding: 6px 14px; cursor: pointer; font: inherit; }
+  .toggle button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  [data-lang="ja"] [lang="en"]:not(html), [data-lang="en"] [lang="ja"]:not(html) { display: none !important; }
+  code { background: var(--code-bg); padding: .1em .35em; border-radius: 4px; font-size: .92em; }
+  pre { background: var(--code-bg); padding: 14px; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 16px 0; }
+  .viz { width: 100%; }
+  .viz canvas, .viz svg { width: 100%; height: auto; display: block; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .controls button { border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 6px 12px; border-radius: 8px; cursor: pointer; font: inherit; }
+  .controls input[type=range] { flex: 1; min-width: 120px; }
+  .status { color: var(--muted); font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  footer { color: var(--muted); font-size: .85rem; margin-top: 3em; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Day 7: <span lang="ja">溶岩流 (Lava Flows)</span><span lang="en">Lava Flows</span></h1>
+      <p class="sub">Advent of Code 2026 · <a href="https://adventofcode.com/2026/day/7">puzzle</a> · <a href="../src/main.rs">src/main.rs</a></p>
+    </div>
+    <div class="toggle" role="group" aria-label="Language">
+      <button type="button" data-set-lang="ja" aria-pressed="true">日本語</button>
+      <button type="button" data-set-lang="en" aria-pressed="false">English</button>
+    </div>
+  </header>
+
+  <h2><span lang="ja">問題の概要</span><span lang="en">Problem summary</span></h2>
+  <p lang="ja">英大文字の名前が付いた 2 次元の地点の一覧が与えられる。各行は次の 3 種類のどれかで地点を定める。</p>
+  <ul lang="ja">
+    <li><code>X is at x,y</code> … 絶対座標</li>
+    <li><code>Y is dx,dy from X</code> … 別の地点からの相対移動</li>
+    <li><code>Z is between X and Y</code> … 2 地点のちょうど中点</li>
+  </ul>
+  <p lang="ja">Part 1 は地点 <code>SHOVEL</code> の座標を求める。例題では依存をたどると <code>10185,13797</code> になる。
+  入力には関係ない地点も大量に混ざっている。Part 2 では名前 <code>X</code> の地点を求めるが、<code>X</code> には定義行が<strong>ない</strong>。
+  実は同じ名前が複数回 (別の式で) 定義されている行があり、それらを連立方程式として解くと <code>X</code> が逆算できる。</p>
+  <p lang="en">We get a list of named 2D locations. Each line fixes a location in one of three ways:</p>
+  <ul lang="en">
+    <li><code>X is at x,y</code> — absolute coordinates</li>
+    <li><code>Y is dx,dy from X</code> — an offset from another location</li>
+    <li><code>Z is between X and Y</code> — exactly the midpoint of two locations</li>
+  </ul>
+  <p lang="en">Part 1 asks for the coordinates of <code>SHOVEL</code>; in the example, following the dependencies gives <code>10185,13797</code>.
+  The input is full of unrelated locations. Part 2 asks for the location named <code>X</code>, which has <strong>no</strong> defining line.
+  Some names are defined several times by different formulas, so treating every line as an equation lets us solve backwards for <code>X</code>.</p>
+
+  <h2><span lang="ja">ビジュアライズ</span><span lang="en">Visualization</span></h2>
+  <div class="card viz">
+    <canvas id="viz" width="760" height="320"></canvas>
+    <div class="controls">
+      <button type="button" id="mode"><span lang="ja">Part 2 の例へ</span><span lang="en">Show Part 2 example</span></button>
+      <button type="button" id="play"><span lang="ja">再生</span><span lang="en">Play</span></button>
+      <button type="button" id="step"><span lang="ja">1ステップ</span><span lang="en">Step</span></button>
+      <button type="button" id="reset"><span lang="ja">リセット</span><span lang="en">Reset</span></button>
+      <input type="range" id="speed" min="1" max="20" value="6" aria-label="speed">
+      <span class="status" id="status"></span>
+    </div>
+  </div>
+
+  <h2><span lang="ja">Part 1 の考え方</span><span lang="en">Part 1 approach</span></h2>
+  <p lang="ja">名前 → ルールの表を作り、<code>SHOVEL</code> から再帰的に依存先を解決する (メモ化付き)。
+  <code>at</code> ならそのまま、<code>from</code> なら依存先 + オフセット、<code>between</code> なら 2 つの依存先の平均。
+  <code>SHOVEL</code> に関係しない地点 (例題の <code>G</code> のように未定義の地点に依存するものも) は一度も触らない。</p>
+  <p lang="en">Build a name → rule table and resolve <code>SHOVEL</code> recursively with memoization:
+  <code>at</code> returns its point, <code>from</code> adds the offset to its parent, <code>between</code> averages its two parents.
+  Locations unrelated to <code>SHOVEL</code> (such as <code>G</code> in the example, which depends on an undefined name) are never touched.</p>
+
+  <h2><span lang="ja">Part 2 の考え方</span><span lang="en">Part 2 approach</span></h2>
+  <p lang="ja">すべての行を一次方程式に直す。x 座標と y 座標は独立で、係数は共通 (定数だけ違う)。</p>
+  <pre><code>Z is at x,y          →  Z        = (x, y)
+Y is dx,dy from X    →  Y − X    = (dx, dy)
+Z is between X and Y →  2Z − X − Y = (0, 0)</code></pre>
+  <p lang="ja">実入力では変数 (名前) の数が行数より多く系全体は不定だが、重複定義のおかげで <code>X</code> を含む部分は一意に決まる。
+  疎な行のままガウス・ジョルダン消去を行い、ピボット行が <code>X</code> だけになれば、その右辺が答え。
+  有理数で解くと分母が大きくなりうるので、2 つの 61〜62 bit 素数を法として解き、
+  両者で同じ符号付き整数になること (= 解が整数点であること) を確かめている。</p>
+  <p lang="ja">ビジュアライズの「Part 2」は自作の小さな例: <code>A is at 0,0</code> / <code>B is +4,+2 from X</code> /
+  <code>Q is between A and B</code> / <code>Q is at 3,1</code>。Q の 2 つの定義から B = 2Q − A = (6,2)、さらに X = B − (4,2) = (2,0)。</p>
+  <p lang="en">Turn every line into a linear equation. The x and y coordinates are independent and share the same coefficients (only the constants differ):</p>
+  <pre><code>Z is at x,y          →  Z        = (x, y)
+Y is dx,dy from X    →  Y − X    = (dx, dy)
+Z is between X and Y →  2Z − X − Y = (0, 0)</code></pre>
+  <p lang="en">In the real input there are more names than lines, so the whole system is underdetermined, but the duplicate definitions pin down the part containing <code>X</code>.
+  Run Gauss–Jordan elimination on sparse rows; if the pivot row for <code>X</code> contains only <code>X</code>, its right-hand side is the answer.
+  Exact rationals can grow large denominators, so we solve modulo two 61–62-bit primes and check both give the same signed integer (i.e. the solution is a lattice point).</p>
+  <p lang="en">The "Part 2" scene is a tiny hand-made example: <code>A is at 0,0</code> / <code>B is +4,+2 from X</code> /
+  <code>Q is between A and B</code> / <code>Q is at 3,1</code>. Q's two definitions give B = 2Q − A = (6,2), then X = B − (4,2) = (2,0).</p>
+
+  <h2><span lang="ja">計算量</span><span lang="en">Complexity</span></h2>
+  <p lang="ja">L を行数、N を名前の数とする。Part 1 はメモ化再帰で O(L)。
+  Part 2 の消去は最悪 O(L²·N) だが、行が疎 (1〜3 項) なので実際は遥かに速く、実入力 (約 800 行・約 900 変数) で数十ミリ秒。</p>
+  <p lang="en">Let L be the number of lines and N the number of names. Part 1 is O(L) with memoized recursion.
+  Part 2's elimination is O(L²·N) in the worst case, but the rows are sparse (1–3 terms), so in practice it is much faster: tens of milliseconds on the real input (~800 lines, ~900 names).</p>
+
+  <footer>
+    <span lang="ja">問題文と入力は Advent of Code の方針に従いリポジトリに含めていません。</span>
+    <span lang="en">Puzzle text and inputs are not included, per Advent of Code's policy.</span>
+  </footer>
+</main>
+<script>
+(() => {
+  const root = document.documentElement;
+  const setLang = (l) => {
+    root.dataset.lang = l; root.lang = l;
+    document.querySelectorAll("[data-set-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.setLang === l)));
+    try { localStorage.setItem("aoc-lang", l); } catch (e) {}
+    window.dispatchEvent(new CustomEvent("langchange", { detail: l }));
+  };
+  document.querySelectorAll("[data-set-lang]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.setLang)));
+  let saved = null;
+  try { saved = localStorage.getItem("aoc-lang"); } catch (e) {}
+  setLang(saved === "en" || saved === "ja" ? saved : "ja");
+})();
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const t = (ja, en) => document.documentElement.dataset.lang === "en" ? en : ja;
+
+// ---- visualization ----
+const SCENES = {
+  p1: {
+    pts: { A: [10606, 13707], B: [10623, 13546], C: [10410, 13777], D: [10501, 13717],
+           E: [10379, 13888], F: [9960, 13817], SHOVEL: [10185, 13797] },
+    target: "SHOVEL",
+    steps: [
+      { show: ["A", "E", "F"], ja: "at の地点 A, E, F は座標がそのまま分かる", en: "A, E, F are given directly ('at')" },
+      { show: ["B"], off: ["A", "B"], ja: "B = A + (+17,−161) = (10623,13546)", en: "B = A + (+17,−161) = (10623,13546)" },
+      { show: ["D"], mid: ["E", "B", "D"], ja: "D は E と B の中点 = (10501,13717)", en: "D is the midpoint of E and B = (10501,13717)" },
+      { show: ["C"], off: ["D", "C"], ja: "C = D + (−91,+60) = (10410,13777)", en: "C = D + (−91,+60) = (10410,13777)" },
+      { show: ["SHOVEL"], mid: ["F", "C", "SHOVEL"], ja: "SHOVEL は F と C の中点 = (10185,13797)", en: "SHOVEL is the midpoint of F and C = (10185,13797)" },
+    ],
+  },
+  p2: {
+    pts: { A: [0, 0], Q: [3, 1], B: [6, 2], X: [2, 0] },
+    target: "X",
+    steps: [
+      { show: ["A", "Q"], ja: "A = (0,0)、Q = (3,1) は at で分かる", en: "A = (0,0) and Q = (3,1) are given by 'at'" },
+      { show: ["B"], mid: ["A", "B", "Q"], ja: "Q は A と B の中点 ⇒ B = 2Q − A = (6,2)", en: "Q is the midpoint of A and B ⇒ B = 2Q − A = (6,2)" },
+      { show: ["X"], off: ["X", "B"], ja: "B = X + (+4,+2) ⇒ X = B − (4,2) = (2,0)", en: "B = X + (+4,+2) ⇒ X = B − (4,2) = (2,0)" },
+    ],
+  },
+};
+const cv = document.getElementById("viz"), ctx = cv.getContext("2d");
+let scene = "p1", step = 0, prog = 1, timer = null;
+function bounds(sc) {
+  const v = Object.values(sc.pts);
+  const xs = v.map(p => p[0]), ys = v.map(p => p[1]);
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
+function proj(sc, p) {
+  const b = bounds(sc), pad = 50, W = cv.width - 2 * pad, H = cv.height - 2 * pad - 20;
+  const s = Math.min(W / (b.x1 - b.x0 || 1), H / (b.y1 - b.y0 || 1));
+  const ox = pad + (W - s * (b.x1 - b.x0)) / 2, oy = pad + (H - s * (b.y1 - b.y0)) / 2;
+  // AoC 風に y は下向き正 (Part 1)。Part 2 も同じ向きで描く
+  return [ox + (p[0] - b.x0) * s, oy + (p[1] - b.y0) * s];
+}
+function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
+function draw() {
+  const sc = SCENES[scene];
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const visible = new Set();
+  for (let i = 0; i < step; i++) sc.steps[i].show.forEach(n => visible.add(n));
+  const ease = (i) => (i < step - 1 ? 1 : prog);
+  // 線 (関係)
+  for (let i = 0; i < step; i++) {
+    const st = sc.steps[i], t = ease(i);
+    ctx.lineWidth = 2; ctx.setLineDash([]);
+    if (st.mid) {
+      const [a, b] = st.mid.map(n => proj(sc, sc.pts[n]));
+      ctx.strokeStyle = css("--accent"); ctx.globalAlpha = 0.7;
+      ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...lerp(a, b, t)); ctx.stroke();
+    }
+    if (st.off) {
+      const [a, b] = st.off.map(n => proj(sc, sc.pts[n]));
+      ctx.strokeStyle = css("--accent-2"); ctx.globalAlpha = 0.8; ctx.setLineDash([6, 4]);
+      const e = lerp(a, b, t);
+      ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...e); ctx.stroke();
+      const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      ctx.setLineDash([]); ctx.beginPath();
+      ctx.moveTo(...e); ctx.lineTo(e[0] - 10 * Math.cos(ang - 0.4), e[1] - 10 * Math.sin(ang - 0.4));
+      ctx.moveTo(...e); ctx.lineTo(e[0] - 10 * Math.cos(ang + 0.4), e[1] - 10 * Math.sin(ang + 0.4));
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.setLineDash([]);
+  // 点
+  ctx.font = "13px system-ui, sans-serif";
+  for (const [n, p] of Object.entries(sc.pts)) {
+    const [x, y] = proj(sc, p);
+    const vis = visible.has(n);
+    const fresh = step > 0 && sc.steps[step - 1].show.includes(n);
+    const alpha = !vis ? 0.25 : fresh ? prog : 1;
+    ctx.globalAlpha = Math.max(alpha, 0.25);
+    ctx.fillStyle = n === sc.target ? css("--accent-2") : vis ? css("--accent") : css("--muted");
+    ctx.beginPath(); ctx.arc(x, y, n === sc.target ? 8 : 6, 0, Math.PI * 2);
+    if (vis) ctx.fill(); else { ctx.strokeStyle = css("--muted"); ctx.lineWidth = 1.5; ctx.stroke(); }
+    ctx.fillStyle = css("--text");
+    ctx.fillText(vis ? `${n} (${p[0]},${p[1]})` : `${n} ?`, x + 10, y - 8);
+    ctx.globalAlpha = 1;
+  }
+  const msg = step === 0 ? t("再生で依存を順に解決します", "Press Play to resolve step by step") : t(sc.steps[step - 1].ja, sc.steps[step - 1].en);
+  document.getElementById("status").textContent = `${step}/${sc.steps.length}  ${msg}`;
+}
+function advance() {
+  const sc = SCENES[scene];
+  if (step >= sc.steps.length) return false;
+  step++; prog = 0;
+  const t0 = performance.now(), dur = 2400 / +document.getElementById("speed").value;
+  const anim = (now) => { prog = Math.min(1, (now - t0) / dur); draw(); if (prog < 1) requestAnimationFrame(anim); };
+  requestAnimationFrame(anim);
+  return true;
+}
+function stop() { clearInterval(timer); timer = null; }
+document.getElementById("step").onclick = () => { stop(); advance(); };
+document.getElementById("reset").onclick = () => { stop(); step = 0; prog = 1; draw(); };
+document.getElementById("play").onclick = () => {
+  if (timer) { stop(); return; }
+  if (step >= SCENES[scene].steps.length) { step = 0; }
+  advance();
+  timer = setInterval(() => { if (!advance()) stop(); }, 4800 / +document.getElementById("speed").value);
+};
+const modeBtn = document.getElementById("mode");
+modeBtn.onclick = () => {
+  stop(); scene = scene === "p1" ? "p2" : "p1"; step = 0; prog = 1;
+  modeBtn.innerHTML = scene === "p1"
+    ? '<span lang="ja">Part 2 の例へ</span><span lang="en">Show Part 2 example</span>'
+    : '<span lang="ja">Part 1 の例へ</span><span lang="en">Show Part 1 example</span>';
+  draw();
+};
+window.addEventListener("langchange", draw);
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+draw();
+</script>
+</body>
+</html>

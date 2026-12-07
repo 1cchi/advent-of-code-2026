@@ -25,3 +25,7 @@ version = "0.1.0"
 [[package]]
 name = "day20261206"
 version = "0.1.0"
+
+[[package]]
+name = "day20261207"
+version = "0.1.0"
