@@ -12,6 +12,7 @@
 | 5 | [src](20261205/src/main.rs) | [docs](20261205/docs/index.html) | ⭐⭐ |
 | 6 | [src](20261206/src/main.rs) | [docs](20261206/docs/index.html) | ⭐⭐ |
 | 7 | [src](20261207/src/main.rs) | [docs](20261207/docs/index.html) | ⭐⭐ |
+| 8 | [src](20261208/src/main.rs) | [docs](20261208/docs/index.html) | ⭐⭐ |
 
 ## 構成
 

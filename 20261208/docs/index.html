@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ja" data-lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AoC 2026 Day 8</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --surface: #ffffff; --text: #1d1f24; --muted: #5d6470;
+    --border: #e3e0d8; --accent: #1f7a5a; --accent-2: #c2410c; --code-bg: #f3f1ec;
+    --hl: #fde68a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14161a; --surface: #1c1f25; --text: #e8e6e1; --muted: #9aa1ad;
+      --border: #2d3139; --accent: #4cc38a; --accent-2: #fb923c; --code-bg: #23272e;
+      --hl: #78590f;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14161a; --surface: #1c1f25; --text: #e8e6e1; --muted: #9aa1ad;
+    --border: #2d3139; --accent: #4cc38a; --accent-2: #fb923c; --code-bg: #23272e;
+    --hl: #78590f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.75 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 80px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.6rem; margin: 0; }
+  h2 { font-size: 1.2rem; margin-top: 2.2em; border-bottom: 1px solid var(--border); padding-bottom: .3em; }
+  .sub { color: var(--muted); margin: .2em 0 0; }
+  .toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .toggle button { border: 0; background: transparent; color: var(--muted); padding: 6px 14px; cursor: pointer; font: inherit; }
+  .toggle button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  [data-lang="ja"] [lang="en"]:not(html), [data-lang="en"] [lang="ja"]:not(html) { display: none !important; }
+  code { background: var(--code-bg); padding: .1em .35em; border-radius: 4px; font-size: .92em; }
+  pre { background: var(--code-bg); padding: 14px; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 16px 0; }
+  .viz { width: 100%; }
+  .viz canvas, .viz svg { width: 100%; height: auto; display: block; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .controls button { border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 6px 12px; border-radius: 8px; cursor: pointer; font: inherit; }
+  .controls input[type=range] { flex: 1; min-width: 120px; }
+  .status { color: var(--muted); font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  footer { color: var(--muted); font-size: .85rem; margin-top: 3em; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Day 8: <span lang="ja">ワードパス</span><span lang="en">Word Pass</span></h1>
+      <p class="sub">Advent of Code 2026 · <a href="https://adventofcode.com/2026/day/8">puzzle</a> · <a href="../src/main.rs">src/main.rs</a></p>
+    </div>
+    <div class="toggle" role="group" aria-label="Language">
+      <button type="button" data-set-lang="ja" aria-pressed="true">日本語</button>
+      <button type="button" data-set-lang="en" aria-pressed="false">English</button>
+    </div>
+  </header>
+
+  <h2><span lang="ja">問題の概要</span><span lang="en">Problem summary</span></h2>
+  <p lang="ja">短い文字列 (シード) を、決まった規則で何度も伸ばしていきます。ステップ N では「N 文字目から始まる N 文字」を取り出し、<strong>逆順にして</strong>末尾に付け足します。
+  十分に伸びた文字列の「開始位置」から「長さ」ぶんの文字がパスワードです。</p>
+  <p lang="ja">例: シード <code>abcde</code>、開始 60、長さ 8 なら 11 ステップ伸ばした時点で 60〜67 文字目が読めて <code>dceacbed</code>。
+  Part 2 では開始位置に <code>100000000000000</code> (10<sup>14</sup>) を足します。例の答えは <code>edebcaac</code>。</p>
+  <p lang="en">A short seed string is grown step by step. On step N you take the N letters starting at the Nth letter and append them to the end <strong>reversed</strong>.
+  Once the string is long enough, the password is the run of letters at a given start position and length.</p>
+  <p lang="en">Example: seed <code>abcde</code>, start 60, length 8 — after 11 steps letters 60–67 read <code>dceacbed</code>.
+  Part 2 adds <code>100000000000000</code> (10<sup>14</sup>) to the start; the example then gives <code>edebcaac</code>.</p>
+
+  <h2><span lang="ja">ビジュアライズ</span><span lang="en">Visualization</span></h2>
+  <div class="card viz">
+    <canvas id="viz" width="760" height="320"></canvas>
+    <div class="controls">
+      <button type="button" id="play"><span lang="ja">再生</span><span lang="en">Play</span></button>
+      <button type="button" id="step"><span lang="ja">1ステップ</span><span lang="en">Step</span></button>
+      <button type="button" id="reset"><span lang="ja">リセット</span><span lang="en">Reset</span></button>
+      <input type="range" id="speed" min="1" max="20" value="6" aria-label="speed">
+      <span class="status" id="status"></span>
+    </div>
+  </div>
+
+  <h3><span lang="ja">Part 2: 位置をたどって戻る</span><span lang="en">Part 2: tracing a position back</span></h3>
+  <p lang="ja">例の Part 2 の先頭位置 (100000000000060 文字目) がどこからコピーされたかを順にたどります。数ステップでシードの中に落ちます。</p>
+  <p lang="en">Where did the first letter of the example's Part 2 password (letter 100000000000060) come from? Follow the copies back; a few hops land inside the seed.</p>
+  <div class="card">
+    <table id="trace">
+      <thead><tr>
+        <th><span lang="ja">位置 p (1始まり)</span><span lang="en">position p (1-based)</span></th>
+        <th><span lang="ja">書いたステップ k</span><span lang="en">written by step k</span></th>
+        <th><span lang="ja">コピー元</span><span lang="en">copied from</span></th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="controls">
+      <button type="button" id="trace-play"><span lang="ja">たどる</span><span lang="en">Trace</span></button>
+      <span class="status" id="trace-status"></span>
+    </div>
+  </div>
+
+  <h2><span lang="ja">Part 1 の考え方</span><span lang="en">Part 1 approach</span></h2>
+  <p lang="ja">開始位置は数千程度なので、規則どおりに文字列 (バイト列) を伸ばすだけで済みます。ステップ N で 0 始まりの区間 <code>[N-1, 2N-1)</code> を後ろから順に push し、長さが「開始 + 長さ − 1」に達したら切り出します。
+  ステップ k を終えた長さは <code>L<sub>k</sub> = L<sub>0</sub> + k(k+1)/2</code> なので、必要なステップ数は約 √(2·開始) です。</p>
+  <p lang="en">The start position is only a few thousand, so simply grow the byte string as described: on step N push the 0-based range <code>[N-1, 2N-1)</code> from back to front, and stop once the length reaches start + length − 1.
+  After step k the length is <code>L<sub>k</sub> = L<sub>0</sub> + k(k+1)/2</code>, so about √(2·start) steps are needed.</p>
+
+  <h2><span lang="ja">Part 2 の考え方</span><span lang="en">Part 2 approach</span></h2>
+  <p lang="ja">10<sup>14</sup> 文字の文字列は作れません。代わりに、欲しい位置 p (0 始まり) の文字が<strong>どこからコピーされたか</strong>を逆にたどります。</p>
+  <ol lang="ja">
+    <li><code>L<sub>k-1</sub> ≤ p &lt; L<sub>k</sub></code> となるステップ k を二分探索で求める (p はステップ k で書かれた)。</li>
+    <li>そのステップ内でのオフセット <code>j = p − L<sub>k-1</sub></code>。逆順コピーなので、コピー元は <code>2k − 2 − j</code>。</li>
+    <li>p をコピー元に置き換えて繰り返し、シードの長さ未満になったらシードの文字を返す。</li>
+  </ol>
+  <p lang="en">A 10<sup>14</sup>-letter string cannot be built. Instead, for a wanted 0-based position p, trace <strong>where it was copied from</strong>:</p>
+  <ol lang="en">
+    <li>Binary-search the step k with <code>L<sub>k-1</sub> ≤ p &lt; L<sub>k</sub></code> — p was written on step k.</li>
+    <li>Its offset within that step is <code>j = p − L<sub>k-1</sub></code>; because the copy is reversed, the source is <code>2k − 2 − j</code>.</li>
+    <li>Replace p with the source and repeat until it falls inside the seed, then read the seed letter.</li>
+  </ol>
+  <p lang="ja">p ≈ k²/2 に対してコピー元は ≈ 2k ≈ 2√(2p) なので、位置は 1 回で平方根程度まで縮み、10<sup>14</sup> からでも数回 (例では 6 回) でシードに着きます。Part 1 の解も同じ関数で求まるため、テストで素朴な実装と 3000 文字ぶん一致することを確認しています。</p>
+  <p lang="en">Since p ≈ k²/2 while the source is ≈ 2k ≈ 2√(2p), each hop shrinks the position to roughly its square root; even from 10<sup>14</sup> it reaches the seed in a handful of hops (6 in the example). The same function also solves Part 1, and a test checks it against the brute-force string for the first 3000 letters.</p>
+
+  <h2><span lang="ja">計算量</span><span lang="en">Complexity</span></h2>
+  <table>
+    <tr><th></th><th><span lang="ja">時間</span><span lang="en">Time</span></th><th><span lang="ja">メモリ</span><span lang="en">Memory</span></th></tr>
+    <tr><td>Part 1</td><td>O(S)</td><td>O(S)</td></tr>
+    <tr><td>Part 2</td><td>O(M · log log P · log P)</td><td>O(1)</td></tr>
+  </table>
+  <p lang="ja">S = 開始 + 長さ、P = 開始位置、M = パスワード長。Part 2 は 1 文字あたり「反復 O(log log P) 回 × 二分探索 O(log P)」で、実質一瞬です。</p>
+  <p lang="en">S = start + length, P = start position, M = password length. Part 2 costs O(log log P) hops per letter, each with an O(log P) binary search — effectively instant.</p>
+
+  <footer>
+    <span lang="ja">問題文と入力は Advent of Code の方針に従いリポジトリに含めていません。</span>
+    <span lang="en">Puzzle text and inputs are not included, per Advent of Code's policy.</span>
+  </footer>
+</main>
+<script>
+(() => {
+  const root = document.documentElement;
+  const setLang = (l) => {
+    root.dataset.lang = l; root.lang = l;
+    document.querySelectorAll("[data-set-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.setLang === l)));
+    try { localStorage.setItem("aoc-lang", l); } catch (e) {}
+    window.dispatchEvent(new CustomEvent("langchange", { detail: l }));
+  };
+  document.querySelectorAll("[data-set-lang]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.setLang)));
+  let saved = null;
+  try { saved = localStorage.getItem("aoc-lang"); } catch (e) {}
+  setLang(saved === "en" || saved === "ja" ? saved : "ja");
+})();
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const t = (ja, en) => document.documentElement.dataset.lang === "en" ? en : ja;
+
+// ---- visualization: extension steps on the example ----
+(() => {
+  const cv = document.getElementById("viz");
+  const ctx = cv.getContext("2d");
+  const SEED = "abcde", START = 60, LEN = 8, STEPS = 11;
+  const COLS = 24, CELL = 30, X0 = 20, Y0 = 70;
+  // strings[k] = string after step k
+  const strings = [SEED];
+  for (let k = 1; k <= STEPS; k++) {
+    const s = strings[k - 1];
+    strings.push(s + s.slice(k - 1, 2 * k - 1).split("").reverse().join(""));
+  }
+  let step = 0;        // 0..STEPS (+1 = final password view)
+  let phase = 0;       // progress inside the current step: 0..k+1
+  let playing = false;
+  const status = document.getElementById("status");
+  const pos = (i) => [X0 + (i % COLS) * CELL, Y0 + Math.floor(i / COLS) * (CELL + 14)];
+
+  function cell(i, ch, fill, stroke, textColor) {
+    const [x, y] = pos(i);
+    ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 1;
+    ctx.fillRect(x + 1, y + 1, CELL - 2, CELL - 2);
+    ctx.strokeRect(x + 1.5, y + 1.5, CELL - 3, CELL - 3);
+    ctx.fillStyle = textColor;
+    ctx.font = "15px ui-monospace, Menlo, monospace";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(ch, x + CELL / 2, y + CELL / 2 + 1);
+  }
+
+  function draw() {
+    const W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    const text = css("--text"), muted = css("--muted"), border = css("--border"),
+      surface = css("--surface"), acc = css("--accent"), acc2 = css("--accent-2"), hl = css("--hl");
+    ctx.fillStyle = text; ctx.font = "15px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    const final = step > STEPS;
+    if (step === 0) {
+      ctx.fillText(t("シード: abcde — 再生で伸ばし始めます", "Seed: abcde — press Play to extend"), X0, 30);
+      [...SEED].forEach((c, i) => cell(i, c, surface, border, text));
+      status.textContent = t("長さ 5", "length 5");
+      return;
+    }
+    if (final) {
+      const s = strings[STEPS];
+      ctx.fillText(t(`パスワード: ${START} 文字目から ${LEN} 文字 → ${s.slice(START - 1, START - 1 + LEN)}`,
+        `Password: ${LEN} letters from letter ${START} → ${s.slice(START - 1, START - 1 + LEN)}`), X0, 30);
+      [...s].forEach((c, i) => {
+        const inPw = i >= START - 1 && i < START - 1 + LEN;
+        cell(i, c, inPw ? hl : surface, inPw ? acc2 : border, text);
+      });
+      status.textContent = t(`長さ ${s.length}`, `length ${s.length}`);
+      return;
+    }
+    const k = step, prev = strings[k - 1], cur = strings[k];
+    const shown = Math.min(k, Math.floor(phase)); // how many letters appended so far
+    ctx.fillText(t(`ステップ ${k}: ${k} 文字目から ${k} 文字を逆順に末尾へ`,
+      `Step ${k}: copy ${k} letters from letter ${k}, reversed, to the end`), X0, 30);
+    ctx.fillStyle = muted; ctx.font = "13px system-ui, sans-serif";
+    ctx.fillText(t("緑 = コピー元、橙 = 書き込み先 (矢印は同じ文字)", "green = source, orange = destination (arrow = same letter)"), X0, 52);
+    for (let i = 0; i < prev.length; i++) {
+      const src = i >= k - 1 && i < 2 * k - 1;
+      cell(i, prev[i], surface, src ? acc : border, src ? acc : text);
+    }
+    for (let j = 0; j < shown; j++) {
+      cell(prev.length + j, cur[prev.length + j], surface, acc2, acc2);
+    }
+    // arrow for the letter currently being copied
+    if (shown < k) {
+      const j = shown, from = 2 * k - 2 - j, to = prev.length + j;
+      const [x1, y1] = pos(from), [x2, y2] = pos(to);
+      const f = phase - shown;
+      const ax = x1 + CELL / 2, ay = y1 + CELL, bx = x2 + CELL / 2, by = y2 + CELL;
+      const mx = (ax + bx) / 2, my = Math.max(ay, by) + 18;
+      ctx.strokeStyle = acc2; ctx.lineWidth = 2; ctx.beginPath();
+      ctx.globalAlpha = Math.min(1, 0.3 + f);
+      ctx.moveTo(ax, ay); ctx.quadraticCurveTo(mx, my, bx, by);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      cell(to, cur[to], surface, acc2, muted);
+    }
+    status.textContent = t(`長さ ${prev.length} → ${cur.length}`, `length ${prev.length} → ${cur.length}`);
+  }
+
+  function advance(dt) {
+    if (step === 0) { step = 1; phase = 0; return; }
+    if (step > STEPS) { playing = false; return; }
+    phase += dt;
+    if (phase >= step + 1) { step++; phase = 0; }
+  }
+  const speed = document.getElementById("speed");
+  let last = 0;
+  function loop(ts) {
+    if (playing) {
+      const dt = last ? (ts - last) / 1000 : 0;
+      advance(dt * Number(speed.value) / 2);
+      draw();
+    }
+    last = ts;
+    requestAnimationFrame(loop);
+  }
+  const playBtn = document.getElementById("play");
+  playBtn.addEventListener("click", () => { if (step > STEPS) { step = 0; phase = 0; } playing = !playing; });
+  document.getElementById("step").addEventListener("click", () => {
+    playing = false;
+    if (step === 0) step = 1; else if (step <= STEPS) step++; phase = 0;
+    draw();
+  });
+  document.getElementById("reset").addEventListener("click", () => { playing = false; step = 0; phase = 0; draw(); });
+  window.addEventListener("langchange", draw);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+  draw();
+  requestAnimationFrame(loop);
+})();
+
+// ---- Part 2 trace on the example (BigInt) ----
+(() => {
+  const SEED = "abcde";
+  const L0 = BigInt(SEED.length);
+  const lenAfter = (k) => L0 + k * (k + 1n) / 2n;
+  function trace(p0) { // p0: 0-based
+    const rows = [];
+    let p = p0;
+    while (p >= L0) {
+      let lo = 1n, hi = 1n << 40n;
+      while (lo < hi) { const mid = (lo + hi) / 2n; if (lenAfter(mid) > p) hi = mid; else lo = mid + 1n; }
+      const k = lo, j = p - lenAfter(k - 1n), src = 2n * k - 2n - j;
+      rows.push([p, k, src]);
+      p = src;
+    }
+    rows.push([p, null, null]);
+    return rows;
+  }
+  const fmt = (n) => (n + 1n).toLocaleString("en-US");
+  const rows = trace(100000000000060n - 1n);
+  const tbody = document.querySelector("#trace tbody");
+  const st = document.getElementById("trace-status");
+  let shown = 0, timer = null;
+  function render() {
+    tbody.innerHTML = "";
+    rows.slice(0, shown).forEach(([p, k, src]) => {
+      const tr = document.createElement("tr");
+      if (k === null) {
+        tr.innerHTML = `<td><code>${fmt(p)}</code></td><td colspan="2">${t("シードの文字", "seed letter")} <code>${SEED[Number(p)]}</code></td>`;
+      } else {
+        tr.innerHTML = `<td><code>${fmt(p)}</code></td><td>${k.toLocaleString("en-US")}</td><td><code>${fmt(src)}</code></td>`;
+      }
+      tbody.appendChild(tr);
+    });
+    st.textContent = shown === rows.length
+      ? t(`${rows.length - 1} 回でシードに到達 → 先頭の文字は「${SEED[Number(rows[rows.length - 1][0])]}」`,
+          `reached the seed in ${rows.length - 1} hops → first letter "${SEED[Number(rows[rows.length - 1][0])]}"`)
+      : "";
+  }
+  document.getElementById("trace-play").addEventListener("click", () => {
+    clearInterval(timer); shown = 0; render();
+    timer = setInterval(() => { shown++; render(); if (shown >= rows.length) clearInterval(timer); }, 600);
+  });
+  window.addEventListener("langchange", render);
+  render();
+})();
+</script>
+</body>
+</html>
