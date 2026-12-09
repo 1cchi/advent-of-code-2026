@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ja" data-lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AoC 2026 Day 9</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --surface: #ffffff; --text: #1d1f24; --muted: #5d6470;
+    --border: #e3e0d8; --accent: #1f7a5a; --accent-2: #c2410c; --code-bg: #f3f1ec;
+    --hl: #fde68a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14161a; --surface: #1c1f25; --text: #e8e6e1; --muted: #9aa1ad;
+      --border: #2d3139; --accent: #4cc38a; --accent-2: #fb923c; --code-bg: #23272e;
+      --hl: #78590f;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14161a; --surface: #1c1f25; --text: #e8e6e1; --muted: #9aa1ad;
+    --border: #2d3139; --accent: #4cc38a; --accent-2: #fb923c; --code-bg: #23272e;
+    --hl: #78590f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.75 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 80px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.6rem; margin: 0; }
+  h2 { font-size: 1.2rem; margin-top: 2.2em; border-bottom: 1px solid var(--border); padding-bottom: .3em; }
+  .sub { color: var(--muted); margin: .2em 0 0; }
+  .toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .toggle button { border: 0; background: transparent; color: var(--muted); padding: 6px 14px; cursor: pointer; font: inherit; }
+  .toggle button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  [data-lang="ja"] [lang="en"]:not(html), [data-lang="en"] [lang="ja"]:not(html) { display: none !important; }
+  code { background: var(--code-bg); padding: .1em .35em; border-radius: 4px; font-size: .92em; }
+  pre { background: var(--code-bg); padding: 14px; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 16px 0; }
+  .viz { width: 100%; }
+  .viz canvas, .viz svg { width: 100%; height: auto; display: block; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .controls button { border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 6px 12px; border-radius: 8px; cursor: pointer; font: inherit; }
+  .controls input[type=range] { flex: 1; min-width: 120px; }
+  .status { color: var(--muted); font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  footer { color: var(--muted); font-size: .85rem; margin-top: 3em; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Day 9: <span lang="ja">基板のトレース修復</span><span lang="en">Peaceful Parlor</span></h1>
+      <p class="sub">Advent of Code 2026 · <a href="https://adventofcode.com/2026/day/9">puzzle</a> · <a href="../src/main.rs">src/main.rs</a></p>
+    </div>
+    <div class="toggle" role="group" aria-label="Language">
+      <button type="button" data-set-lang="ja" aria-pressed="true">日本語</button>
+      <button type="button" data-set-lang="en" aria-pressed="false">English</button>
+    </div>
+  </header>
+
+  <h2><span lang="ja">問題の概要</span><span lang="en">Problem summary</span></h2>
+  <p lang="ja">格子状の基板が与えられます。各マスは障害物 <code>#</code>、壊れて形が不明なマス <code>.</code>、
+  または 6 種類の配線 <code>| - F 7 L J</code>（それぞれ上下・左右・下右・下左・上右・上左の 2 方向に繋がる）のどれかです。
+  配線はどのマスでも<strong>ちょうど 2 方向</strong>に繋がり、繋がる相手も配線でなければならない（盤外や障害物とは繋がれない）、
+  というルールから不明マスの形を推理します。確定したマスの「基本時間 × 位置係数」（係数は 1 + 行番号 + 1000 × 列番号）の合計を答えます。</p>
+  <p lang="ja"><strong>Part 1</strong>: 局所的なルールだけで確定できるマスをすべて確定させたときの合計。
+  <strong>Part 2</strong>: 全配線が<strong>1 本の閉じたループ</strong>になるように全マスを埋めたときの合計。</p>
+  <p lang="en">The input is a grid board. Each cell is an obstruction <code>#</code>, a damaged cell <code>.</code> of unknown shape,
+  or one of six traces <code>| - F 7 L J</code> (connecting up-down, left-right, down-right, down-left, up-right, up-left).
+  Every trace connects in <strong>exactly two</strong> directions, and the neighbour it connects to must also connect back
+  (nothing connects to the border or to an obstruction). From this we deduce unknown cells, and sum
+  "base time × position factor" over known traces, where the factor is 1 + row + 1000 × column.</p>
+  <p lang="en"><strong>Part 1</strong>: the sum after deducing every cell that the local rules force.
+  <strong>Part 2</strong>: the sum after filling every cell so all traces form <strong>one single closed loop</strong>.</p>
+
+  <h2><span lang="ja">ビジュアライズ</span><span lang="en">Visualization</span></h2>
+  <div class="card viz">
+    <canvas id="viz" width="760" height="320"></canvas>
+    <div class="controls">
+      <button type="button" id="play"><span lang="ja">再生</span><span lang="en">Play</span></button>
+      <button type="button" id="step"><span lang="ja">1ステップ</span><span lang="en">Step</span></button>
+      <button type="button" id="reset"><span lang="ja">リセット</span><span lang="en">Reset</span></button>
+      <input type="range" id="speed" min="1" max="20" value="6" aria-label="speed">
+      <span class="status" id="status"></span>
+    </div>
+  </div>
+
+  <p class="status" lang="ja">例題の 10×10 盤面。灰色 = 最初から与えられた配線、緑 = Part 1 の伝播で確定、橙 = Part 2（1 本のループ条件）で確定。最後にループ全体をなぞります。</p>
+  <p class="status" lang="en">The 10×10 example. Grey = given traces, green = deduced by Part 1 propagation, orange = filled by Part 2 (single-loop rule). Finally the whole loop is traced.</p>
+
+  <h2><span lang="ja">Part 1 の考え方</span><span lang="en">Part 1 approach</span></h2>
+  <p lang="ja">各マスに「まだありうる形」の集合（最大 6 種、6 ビットで表現）を持たせる制約充足問題として扱います。
+  あるマスの各方向について、隣が盤外・障害物なら「繋がらない」しか許されず、隣が配線なら隣の候補のうち
+  自分の方を向く／向かない形が残っているかで「繋がる」「繋がらない」の可否が決まります。
+  これに合わない形を候補から消し、候補が変わったマスの隣を再検査する <strong>弧整合 (AC-3 風)</strong> を不動点まで回します。
+  候補が 1 つに絞れたマスが「確定」です。例題の盤面はこれで問題文と同じ形になりました。</p>
+  <p lang="en">Treat it as a constraint-satisfaction problem: each cell keeps the set of shapes still possible (up to six, stored in 6 bits).
+  For each direction, if the neighbour is the border or an obstruction only "not connected" is allowed; if it is a trace,
+  "connected"/"not connected" is allowed only if some remaining shape of the neighbour points back / does not point back.
+  Shapes that violate this are removed, and neighbours of changed cells are rechecked — <strong>arc consistency</strong> run to a fixpoint.
+  A cell whose set shrinks to a single shape is deduced. This reproduces the example boards exactly.</p>
+
+  <h2><span lang="ja">Part 2 の考え方</span><span lang="en">Part 2 approach</span></h2>
+  <p lang="ja">全マスを通る 1 本の閉路（ハミルトン閉路）を探します。Part 1 の伝播に加えて、
+  「両端が必ず繋がる辺」だけで Union-Find を作り、
+  (1) 全マスを含まない閉路ができていたら矛盾、(2) ある鎖の両端が隣り合っていたらその辺を繋ぐと小さな閉路になるので禁止、
+  という<strong>部分閉路の排除</strong>を伝播に組み込みます。それでも決まらなければ候補の最も少ないマスで分岐する深さ優先探索を行います。
+  実入力では伝播がほとんどを決めてしまい、探索ノードは 16 個程度で済みました。</p>
+  <p lang="en">We need one closed loop through every non-obstruction cell (a Hamiltonian cycle). On top of Part 1's propagation,
+  build a union-find over edges that are certainly connected, then (1) a closed cycle that doesn't cover every cell is a contradiction,
+  and (2) if the two ends of a chain are adjacent, the edge between them would close a premature loop, so it is forbidden.
+  When propagation stalls, branch on the cell with the fewest candidates (depth-first search).
+  On the real input propagation does nearly everything; the search visited only about 16 nodes.</p>
+
+  <h2><span lang="ja">計算量</span><span lang="en">Complexity</span></h2>
+  <p lang="ja">マス数を N とすると、Part 1 は各マスの候補が高々 6 回しか減らないので O(N)（定数は 6×4 程度）。
+  Part 2 は伝播 1 回あたり部分閉路チェックが O(N α(N))、探索ノード数を k として O(k · N · 伝播反復回数)。
+  一般のハミルトン閉路は NP 困難ですが、この入力は制約が強く k はごく小さいです（140×140 で数十 ms）。</p>
+  <p lang="en">With N cells, Part 1 is O(N): each cell's candidate set can shrink at most six times (constant ≈ 6×4).
+  Part 2 costs O(N α(N)) per loop check and O(k · N · rounds) overall for k search nodes.
+  Hamiltonian cycle is NP-hard in general, but this input is so constrained that k is tiny (tens of ms on 140×140).</p>
+
+  <footer>
+    <span lang="ja">問題文と入力は Advent of Code の方針に従いリポジトリに含めていません。</span>
+    <span lang="en">Puzzle text and inputs are not included, per Advent of Code's policy.</span>
+  </footer>
+</main>
+<script>
+(() => {
+  const root = document.documentElement;
+  const setLang = (l) => {
+    root.dataset.lang = l; root.lang = l;
+    document.querySelectorAll("[data-set-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.setLang === l)));
+    try { localStorage.setItem("aoc-lang", l); } catch (e) {}
+    window.dispatchEvent(new CustomEvent("langchange", { detail: l }));
+  };
+  document.querySelectorAll("[data-set-lang]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.setLang)));
+  let saved = null;
+  try { saved = localStorage.getItem("aoc-lang"); } catch (e) {}
+  setLang(saved === "en" || saved === "ja" ? saved : "ja");
+})();
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const t = (ja, en) => document.documentElement.dataset.lang === "en" ? en : ja;
+
+// ---- visualization: example board, Part 1 propagation then Part 2 loop ----
+const EX = [
+  "..........", ".|.F..|...", "..|....-..", "...L.F-..J", "L...#...-.",
+  ".....-...|", "..7#L..|..", "|.........", "..||..-.-.", "..........",
+];
+const H = EX.length, W = EX[0].length;
+const U = 1, R = 2, D = 4, L = 8;
+const SH = [["|", U | D], ["-", L | R], ["F", D | R], ["7", D | L], ["L", U | R], ["J", U | L]];
+const DIRS = [[U, -1, 0, D], [R, 0, 1, L], [D, 1, 0, U], [L, 0, -1, R]];
+const ALL = 63;
+const popc = (x) => { let n = 0; while (x) { n += x & 1; x >>= 1; } return n; };
+const ctz = (x) => { let n = 0; while (!(x & 1)) { x >>= 1; n++; } return n; };
+const parseGrid = () => EX.map(row => [...row].map(ch => ch === "#" ? null : ch === "." ? ALL : 1 << SH.findIndex(s => s[0] === ch)));
+const edgeOpt = (dom, dir) => { let r = 0; SH.forEach((s, i) => { if (dom >> i & 1) r |= (s[1] & dir) ? 2 : 1; }); return r; };
+const inb = (r, c) => r >= 0 && c >= 0 && r < H && c < W;
+
+// Part 1: arc consistency with a worklist; record each cell that becomes fixed.
+function part1Events(g) {
+  const ev = [];
+  const q = [];
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) q.push([r, c]);
+  while (q.length) {
+    const [r, c] = q.shift();
+    const dom = g[r][c]; if (dom == null) continue;
+    let nd = dom;
+    for (const [d, dr, dc, opp] of DIRS) {
+      const nr = r + dr, nc = c + dc;
+      const allowed = !inb(nr, nc) || g[nr][nc] == null ? 1 : edgeOpt(g[nr][nc], opp);
+      SH.forEach((s, i) => { if (!(allowed & ((s[1] & d) ? 2 : 1))) nd &= ~(1 << i); });
+    }
+    if (nd && nd !== dom) {
+      g[r][c] = nd;
+      if (popc(nd) === 1 && popc(dom) > 1) ev.push([r, c, ctz(nd)]);
+      for (const [, dr, dc] of DIRS) if (inb(r + dr, c + dc)) q.push([r + dr, c + dc]);
+    }
+  }
+  return ev;
+}
+
+// Part 2: row-major backtracking consistent with up/left, rejecting premature cycles.
+function part2Solve(g) {
+  const sol = g.map(r => r.slice());
+  const cells = [];
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if (g[r][c] != null) cells.push([r, c]);
+  const par = new Map();
+  const find = (x) => { while (par.get(x) !== x) x = par.get(x); return x; };
+  function rec(k, merged) {
+    if (k === cells.length) return true;
+    const [r, c] = cells[k];
+    for (let i = 0; i < 6; i++) {
+      if (!(g[r][c] >> i & 1)) continue;
+      const m = SH[i][1];
+      let ok = true;
+      for (const [d, dr, dc, opp] of DIRS) {
+        const nr = r + dr, nc = c + dc;
+        const isTrace = inb(nr, nc) && g[nr][nc] != null;
+        if ((m & d) && !isTrace) { ok = false; break; }
+        if ((d === U || d === L) && isTrace) {
+          const nm = SH[ctz(sol[nr][nc])][1];
+          if (!!(m & d) !== !!(nm & opp)) { ok = false; break; }
+        }
+        if (d === R && !(m & R) && isTrace && !(g[nr][nc] & SH.reduce((a, s, j) => (s[1] & L) ? a : a | 1 << j, 0))) { ok = false; break; }
+      }
+      if (!ok) continue;
+      // union-find on up/left connections (undo via snapshot)
+      const snap = new Map(par);
+      const me = r * W + c; par.set(me, me);
+      let closed = false;
+      for (const [d, dr, dc] of [[U, -1, 0], [L, 0, -1]]) {
+        if (!(m & d)) continue;
+        const a = find(me), b = find((r + dr) * W + c + dc);
+        if (a === b) closed = true; else par.set(a, b);
+      }
+      if (closed && k !== cells.length - 1) { par.clear(); snap.forEach((v, kk) => par.set(kk, v)); continue; }
+      sol[r][c] = 1 << i;
+      if (rec(k + 1)) return true;
+      par.clear(); snap.forEach((v, kk) => par.set(kk, v));
+    }
+    sol[r][c] = g[r][c];
+    return false;
+  }
+  return rec(0) ? sol : null;
+}
+
+const base = parseGrid();
+const g1 = parseGrid();
+const ev1 = part1Events(g1);
+const solved = part2Solve(g1.map(r => r.slice()));
+const ev2 = [];
+// order Part 2 fills along the loop, starting at the top-left
+const loop = [];
+{
+  let r = 0, c = 0, from = 0;
+  do {
+    loop.push([r, c]);
+    if (popc(g1[r][c]) > 1) ev2.push([r, c, ctz(solved[r][c])]);
+    const m = SH[ctz(solved[r][c])][1];
+    const [d, dr, dc, opp] = DIRS.find(([d, , , opp]) => (m & d) && d !== from);
+    r += dr; c += dc; from = opp;
+  } while (r !== 0 || c !== 0);
+}
+const frames = [...ev1.map(e => [...e, 1]), ...ev2.map(e => [...e, 2])];
+const TOTAL = frames.length + loop.length;
+const BASE = [2, 3, 5, 7, 11, 13];
+
+const canvas = document.getElementById("viz");
+const ctx = canvas.getContext("2d");
+canvas.width = 760; canvas.height = 460;
+let step = 0, playing = false, timer = null;
+
+function draw() {
+  const cs = 40, ox = 20, oy = 30;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = css("--surface"); ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const state = base.map(row => row.map(v => v == null ? null : { dom: v, kind: popc(v) === 1 ? 0 : -1 }));
+  const k = Math.min(step, frames.length);
+  for (let i = 0; i < k; i++) { const [r, c, s, p] = frames[i]; state[r][c] = { dom: 1 << s, kind: p }; }
+  const last = k > 0 && step <= frames.length ? frames[k - 1] : null;
+  const traced = Math.max(0, step - frames.length);
+  ctx.font = "13px system-ui"; ctx.fillStyle = css("--muted");
+  ctx.fillText(step <= ev1.length ? t("Part 1: 弧整合で確定", "Part 1: arc consistency") :
+    step <= frames.length ? t("Part 2: 1 本のループで埋める", "Part 2: fill with one loop") : t("ループをなぞる", "Tracing the loop"), ox, 18);
+  const colors = { 0: css("--muted"), 1: css("--accent"), 2: css("--accent-2") };
+  let p1 = 0;
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+    const x = ox + c * cs, y = oy + r * cs, st = state[r][c];
+    ctx.strokeStyle = css("--border"); ctx.lineWidth = 1; ctx.strokeRect(x, y, cs, cs);
+    if (st == null) { ctx.fillStyle = css("--text"); ctx.globalAlpha = .75; ctx.fillRect(x + 3, y + 3, cs - 6, cs - 6); ctx.globalAlpha = 1; continue; }
+    if (last && last[0] === r && last[1] === c) { ctx.fillStyle = css("--hl"); ctx.fillRect(x + 1, y + 1, cs - 2, cs - 2); }
+    if (st.kind < 0) { ctx.fillStyle = css("--muted"); ctx.beginPath(); ctx.arc(x + cs / 2, y + cs / 2, 2, 0, 7); ctx.fill(); continue; }
+    const si = ctz(st.dom), m = SH[si][1];
+    if (st.kind <= 1) p1 += BASE[si] * (1 + r + 1000 * c);
+    ctx.strokeStyle = colors[st.kind]; ctx.lineWidth = 6; ctx.lineCap = "round";
+    const cx = x + cs / 2, cy = y + cs / 2;
+    for (const [d, dr, dc] of DIRS) if (m & d) { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + dc * cs / 2, cy + dr * cs / 2); ctx.stroke(); }
+  }
+  if (traced > 0) {
+    ctx.strokeStyle = css("--text"); ctx.lineWidth = 2.5; ctx.beginPath();
+    for (let i = 0; i <= Math.min(traced, loop.length); i++) {
+      const [r, c] = loop[i % loop.length];
+      const px = ox + c * cs + cs / 2, py = oy + r * cs + cs / 2;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.stroke();
+  }
+  // side panel
+  const sx = ox + W * cs + 30;
+  ctx.fillStyle = css("--text"); ctx.font = "14px system-ui";
+  const line = (txt, yy, col) => { ctx.fillStyle = col || css("--text"); ctx.fillText(txt, sx, yy); };
+  line(t("確定 (Part 1)", "Deduced (Part 1)") + `: ${Math.min(step, ev1.length)} / ${ev1.length}`, oy + 20, css("--accent"));
+  line(t("ループで追加", "Added by loop") + `: ${Math.max(0, Math.min(step, frames.length) - ev1.length)} / ${ev2.length}`, oy + 46, css("--accent-2"));
+  line(t("Part 1 の合計", "Part 1 sum") + `: ${step >= ev1.length ? p1 : "…"}`, oy + 90);
+  let p2 = 0;
+  if (step >= frames.length) for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if (solved[r][c] != null) p2 += BASE[ctz(solved[r][c])] * (1 + r + 1000 * c);
+  line(t("Part 2 の合計", "Part 2 sum") + `: ${step >= frames.length ? p2 : "…"}`, oy + 116);
+  if (last) line(`(${last[0]}, ${last[1]}) → ${SH[last[2]][0]}`, oy + 160, css("--muted"));
+  document.getElementById("status").textContent = `${step} / ${TOTAL}`;
+}
+function tick() { if (step < TOTAL) { step++; draw(); } else stop(); }
+function stop() { playing = false; clearInterval(timer); }
+function play() {
+  if (playing) { stop(); return; }
+  if (step >= TOTAL) step = 0;
+  playing = true;
+  timer = setInterval(tick, 1000 / +document.getElementById("speed").value);
+}
+document.getElementById("play").onclick = play;
+document.getElementById("step").onclick = () => { stop(); tick(); };
+document.getElementById("reset").onclick = () => { stop(); step = 0; draw(); };
+document.getElementById("speed").oninput = () => { if (playing) { clearInterval(timer); timer = setInterval(tick, 1000 / +document.getElementById("speed").value); } };
+window.addEventListener("langchange", draw);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+draw();
+</script>
+</body>
+</html>
