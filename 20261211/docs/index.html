@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ja" data-lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AoC 2026 Day 11</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --surface: #ffffff; --text: #1d1f24; --muted: #5d6470;
+    --border: #e3e0d8; --accent: #1f7a5a; --accent-2: #c2410c; --code-bg: #f3f1ec;
+    --hl: #fde68a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14161a; --surface: #1c1f25; --text: #e8e6e1; --muted: #9aa1ad;
+      --border: #2d3139; --accent: #4cc38a; --accent-2: #fb923c; --code-bg: #23272e;
+      --hl: #78590f;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14161a; --surface: #1c1f25; --text: #e8e6e1; --muted: #9aa1ad;
+    --border: #2d3139; --accent: #4cc38a; --accent-2: #fb923c; --code-bg: #23272e;
+    --hl: #78590f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.75 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 80px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.6rem; margin: 0; }
+  h2 { font-size: 1.2rem; margin-top: 2.2em; border-bottom: 1px solid var(--border); padding-bottom: .3em; }
+  .sub { color: var(--muted); margin: .2em 0 0; }
+  .toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .toggle button { border: 0; background: transparent; color: var(--muted); padding: 6px 14px; cursor: pointer; font: inherit; }
+  .toggle button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  [data-lang="ja"] [lang="en"]:not(html), [data-lang="en"] [lang="ja"]:not(html) { display: none !important; }
+  code { background: var(--code-bg); padding: .1em .35em; border-radius: 4px; font-size: .92em; }
+  pre { background: var(--code-bg); padding: 14px; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 16px 0; }
+  .viz { width: 100%; }
+  .viz canvas, .viz svg { width: 100%; height: auto; display: block; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .controls button { border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 6px 12px; border-radius: 8px; cursor: pointer; font: inherit; }
+  .controls input[type=range] { flex: 1; min-width: 120px; }
+  .status { color: var(--muted); font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  footer { color: var(--muted); font-size: .85rem; margin-top: 3em; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Day 11: <span lang="ja">広大な倉庫</span><span lang="en">Sprawling Warehouse</span></h1>
+      <p class="sub">Advent of Code 2026 · <a href="https://adventofcode.com/2026/day/11">puzzle</a> · <a href="../src/main.rs">src/main.rs</a></p>
+    </div>
+    <div class="toggle" role="group" aria-label="Language">
+      <button type="button" data-set-lang="ja" aria-pressed="true">日本語</button>
+      <button type="button" data-set-lang="en" aria-pressed="false">English</button>
+    </div>
+  </header>
+
+  <h2><span lang="ja">問題の概要</span><span lang="en">Problem summary</span></h2>
+  <p lang="ja">レジスタが <code>acc</code> ひとつだけの小さな機械語プログラムが与えられます。命令は
+  「<code>acc</code> に定数 X を足す」と「<code>acc</code> を X − <code>acc</code> に置き換える (X を中心に折り返す)」の 2 種類だけで、
+  それぞれに「<code>acc</code> が Y より小さい/大きいときだけ実行する」という条件を 1 つ付けられます。
+  命令は上から順に 1 回ずつ実行され、ジャンプはありません。</p>
+  <p lang="ja"><b>Part 1</b>: <code>acc = 2026</code> から実行したときの最終値を求めます (例では 3545)。<br>
+  <b>Part 2</b>: 逆に、実行すると最終値が <code>2026</code> になる初期値 (負も可) がいくつあるかを数えます (例では 40 個)。</p>
+  <p lang="en">We get a tiny program for a machine with a single register <code>acc</code>. There are only two instructions:
+  "add a constant X to <code>acc</code>" and "replace <code>acc</code> with X − <code>acc</code>" (a reflection around X/2).
+  Each instruction may carry one guard, "only if <code>acc</code> is less than / greater than Y".
+  Instructions run once each, top to bottom, with no jumps.</p>
+  <p lang="en"><b>Part 1</b>: start with <code>acc = 2026</code> and report the final value (3545 in the example).<br>
+  <b>Part 2</b>: the reverse question — how many starting values (negative ones allowed) end with <code>acc = 2026</code>? (40 in the example.)</p>
+
+  <h2><span lang="ja">ビジュアライズ</span><span lang="en">Visualization</span></h2>
+  <div class="card viz">
+    <canvas id="viz" width="760" height="380"></canvas>
+    <p class="status" lang="ja">左: 例題のプログラム。右: 横軸を初期値 x (404〜515)、縦軸を「ハイライト行まで実行した後の acc」とした散布図。
+    条件付きの折り返し命令が実行されるたびにグラフが折り畳まれ、最後に赤線 (acc = 2026) に乗る点が 40 個残ります。橙の点は x = 2026 の軌跡 (Part 1)。</p>
+    <p class="status" lang="en">Left: the example program. Right: each dot is a start value x (404–515) plotted against acc after running up to the highlighted line.
+    Every guarded reflection folds the graph; at the end 40 dots sit on the red line (acc = 2026). The orange marker tracks x = 2026 (Part 1).</p>
+    <div class="controls">
+      <button type="button" id="play"><span lang="ja">再生</span><span lang="en">Play</span></button>
+      <button type="button" id="step"><span lang="ja">1ステップ</span><span lang="en">Step</span></button>
+      <button type="button" id="reset"><span lang="ja">リセット</span><span lang="en">Reset</span></button>
+      <input type="range" id="speed" min="1" max="20" value="6" aria-label="speed">
+      <span class="status" id="status"></span>
+    </div>
+  </div>
+
+  <h2><span lang="ja">Part 1 の考え方</span><span lang="en">Part 1 approach</span></h2>
+  <p lang="ja">書かれたとおりにシミュレーションするだけです。実入力は 10<sup>13</sup> を超える定数を含むので、
+  オーバーフローの心配がない <code>i128</code> で計算しました。</p>
+  <p lang="en">Just simulate it. The real input has constants above 10<sup>13</sup>, so the solution uses <code>i128</code> to stay clear of overflow.</p>
+<pre><code>for inst in prog {
+    if inst.cond.holds(acc) { acc = inst.op.apply(acc); }
+}</code></pre>
+
+  <h2><span lang="ja">Part 2 の考え方</span><span lang="en">Part 2 approach</span></h2>
+  <p lang="ja">各命令は傾き ±1 の写像 (平行移動か反転) なので、プログラム全体は「区間ごとに傾き ±1 の区分線形関数」です。
+  各区分は 2026 を高々 1 回しか通らないので、答えは「2026 を通る区分の数」です。
+  ただし条件付きの折り返しが出てくるたびに区分がほぼ倍になり、実入力 (165 行) では区分数・逆像の点数ともに指数的に増えて
+  素朴な列挙は終わりません (試すと 75 行目で逆像が 300 万点を超えました)。</p>
+  <p lang="ja">そこで「区間をまとめて流し、2026 になる個数を数える」再帰にしてメモ化します。</p>
+  <ol lang="ja">
+    <li><b>到達可能範囲 H<sub>i</sub></b>: 後ろから区間演算で「命令 i の直前にこの範囲の外にある値は絶対に 2026 にならない」という凸包を求めます
+    (H<sub>n</sub> = [2026, 2026]、各命令で「実行した場合の逆像 ∩ 条件成立」と「スキップした場合 ∩ 条件不成立」の和の凸包)。</li>
+    <li><b>count(i, [lo, hi])</b> = 命令 i の直前で acc ∈ [lo, hi] のうち最後に 2026 になる個数。
+    まず区間を H<sub>i</sub> で切り詰め、条件の閾値で 2 つに分け、実行される側は命令で写して count(i+1, ·) を足します。</li>
+    <li>H<sub>i</sub> で切り詰めると「区間が H<sub>i</sub> 全体を覆う」状態に多くの枝が合流するので、
+    <code>(i, lo, hi)</code> をキーにメモ化すると状態数が劇的に減ります。実入力では約 7000 状態で
+    答えは 2.7×10<sup>14</sup> 程度 (列挙不可能な大きさ) になりました。</li>
+  </ol>
+  <p lang="ja">テストでは例題に加えて、複数の目標値について ±10000 の総当たりとメモ化再帰の結果が一致することを確認しています。</p>
+  <p lang="en">Each instruction is a slope-±1 map (a shift or a reflection), so the whole program is a piecewise-linear function with slope ±1 on every piece.
+  A piece hits 2026 at most once, so the answer is the number of pieces passing through 2026.
+  Unfortunately every guarded reflection roughly doubles the number of pieces: on the real input (165 lines) both the piece count and the preimage set
+  grow exponentially (a naive backward enumeration passed 3 million points by line 75).</p>
+  <p lang="en">Instead, push whole ranges through the program and count, with memoization:</p>
+  <ol lang="en">
+    <li><b>Reachable hull H<sub>i</sub></b>: working backwards with interval arithmetic, compute a range such that any acc outside it just before line i can never end at 2026
+    (H<sub>n</sub> = [2026, 2026]; each step takes the hull of "preimage if executed ∩ guard true" and "skipped ∩ guard false").</li>
+    <li><b>count(i, [lo, hi])</b> = how many acc values in [lo, hi] just before line i end at 2026.
+    Clip the range to H<sub>i</sub>, split it at the guard threshold, map the executed half through the instruction, and add the two count(i+1, ·) results.</li>
+    <li>Clipping makes many branches collapse into the same state (typically "the range covers all of H<sub>i</sub>"), so memoizing on <code>(i, lo, hi)</code>
+    keeps the state space tiny: about 7,000 states on the real input, for an answer around 2.7×10<sup>14</sup> — far too many to enumerate.</li>
+  </ol>
+  <p lang="en">Besides the example, the tests check the memoized count against brute force over ±10,000 for several targets.</p>
+
+  <h2><span lang="ja">計算量</span><span lang="en">Complexity</span></h2>
+  <p lang="ja">Part 1: 命令数 n に対して O(n)。<br>
+  Part 2: 凸包の計算が O(n)、再帰はメモ化された状態数 S に対して O(S) (最悪は指数的ですが、実入力では S ≈ 7000 で 1 ms 未満)。</p>
+  <p lang="en">Part 1: O(n) for n instructions.<br>
+  Part 2: O(n) for the hulls, then O(S) for S memoized states (exponential in the worst case, but S ≈ 7,000 on the real input — well under a millisecond).</p>
+
+  <footer>
+    <span lang="ja">問題文と入力は Advent of Code の方針に従いリポジトリに含めていません。</span>
+    <span lang="en">Puzzle text and inputs are not included, per Advent of Code's policy.</span>
+  </footer>
+</main>
+<script>
+(() => {
+  const root = document.documentElement;
+  const setLang = (l) => {
+    root.dataset.lang = l; root.lang = l;
+    document.querySelectorAll("[data-set-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.setLang === l)));
+    try { localStorage.setItem("aoc-lang", l); } catch (e) {}
+    window.dispatchEvent(new CustomEvent("langchange", { detail: l }));
+  };
+  document.querySelectorAll("[data-set-lang]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.setLang)));
+  let saved = null;
+  try { saved = localStorage.getItem("aoc-lang"); } catch (e) {}
+  setLang(saved === "en" || saved === "ja" ? saved : "ja");
+})();
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const t = (ja, en) => document.documentElement.dataset.lang === "en" ? en : ja;
+
+// ---- visualization (customize per day) ----
+const PROG = [
+  ["add", 48, "<", 460], ["sub", 1538, null, 0], ["sub", 2109, ">", 1055], ["add", 513, null, 0],
+  ["add", -8, ">", 1554], ["sub", 3937, null, 0], ["sub", 4773, ">", 2385], ["add", 1, ">", 2380],
+  ["sub", 4765, "<", 2382], ["add", -1, "<", 2384], ["sub", 4769, "<", 2385], ["add", -359, null, 0],
+];
+const TARGET = 2026, X0 = 404, X1 = 515;
+const text = ([op, x, c, y]) => (op === "add" ? `acc = acc + ${x}` : `acc = ${x} - acc`) + (c ? ` if acc ${c} ${y}` : "");
+const exec = ([op, x, c, y], a) => (!c || (c === "<" ? a < y : a > y)) ? (op === "add" ? a + x : x - a) : a;
+// states[k][j] = acc of start X0+j after k instructions; p1[k] = acc of start 2026
+const xs = []; for (let x = X0; x <= X1; x++) xs.push(x);
+const states = [xs.slice()], p1 = [2026];
+PROG.forEach((ins, k) => { states.push(states[k].map(a => exec(ins, a))); p1.push(exec(ins, p1[k])); });
+
+const cv = document.getElementById("viz"), ctx = cv.getContext("2d");
+const W = cv.width, H = cv.height, LW = 300, GX = LW + 50, GW = W - GX - 16, GY = 20, GH = H - 60;
+let k = 0, frac = 1, playing = false, last = 0;
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.font = "12px ui-monospace, Menlo, monospace"; ctx.textBaseline = "middle";
+  const lh = (H - 30) / PROG.length;
+  PROG.forEach((ins, i) => {
+    const y = 15 + lh * (i + 0.5);
+    if (i === k - 1) { ctx.fillStyle = css("--hl"); ctx.fillRect(0, y - lh / 2 + 2, LW - 10, lh - 4); }
+    ctx.fillStyle = i < k ? css("--text") : css("--muted");
+    ctx.fillText(text(ins), 6, y);
+  });
+  const prev = states[Math.max(0, k - 1)], cur = states[k];
+  const tt = k === 0 ? 1 : frac;
+  const pts = cur.map((a, j) => lerp(prev[j], a, tt));
+  const p1v = lerp(p1[Math.max(0, k - 1)], p1[k], tt);
+  let lo = Math.min(...pts), hi = Math.max(...pts);
+  if (k === PROG.length || k === 0) { lo = Math.min(lo, TARGET); hi = Math.max(hi, TARGET); }
+  const pad = Math.max(5, (hi - lo) * 0.08); lo -= pad; hi += pad;
+  const sx = x => GX + (x - X0) / (X1 - X0) * GW, sy = v => GY + GH - (v - lo) / (hi - lo) * GH;
+  ctx.strokeStyle = css("--border"); ctx.strokeRect(GX, GY, GW, GH);
+  ctx.fillStyle = css("--muted"); ctx.textAlign = "right";
+  for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4; ctx.fillText(Math.round(v), GX - 4, sy(v)); }
+  ctx.textAlign = "center";
+  for (let x = 410; x <= X1; x += 20) ctx.fillText(x, sx(x), GY + GH + 12);
+  ctx.fillText("x (start)", GX + GW / 2, GY + GH + 30); ctx.textAlign = "left";
+  const done = k === PROG.length && frac >= 1;
+  if (TARGET > lo && TARGET < hi) {
+    ctx.strokeStyle = css("--accent-2"); ctx.setLineDash([5, 4]); ctx.beginPath();
+    ctx.moveTo(GX, sy(TARGET)); ctx.lineTo(GX + GW, sy(TARGET)); ctx.stroke(); ctx.setLineDash([]);
+  }
+  pts.forEach((v, j) => {
+    const hit = done && cur[j] === TARGET;
+    ctx.fillStyle = hit ? css("--accent-2") : css("--accent");
+    ctx.beginPath(); ctx.arc(sx(xs[j]), sy(v), hit ? 3.5 : 2.2, 0, 7); ctx.fill();
+  });
+  // Part 1 trace (x = 2026 is outside the x-axis range; show as a marker on the right edge)
+  if (p1v > lo && p1v < hi) {
+    ctx.fillStyle = "#f59e0b"; ctx.beginPath();
+    ctx.moveTo(GX + GW + 2, sy(p1v)); ctx.lineTo(GX + GW + 12, sy(p1v) - 6); ctx.lineTo(GX + GW + 12, sy(p1v) + 6); ctx.fill();
+  }
+  const hits = cur.filter(a => a === TARGET).length;
+  document.getElementById("status").textContent =
+    t(`ステップ ${k}/${PROG.length} · acc(2026) = ${p1[k]} · 2026 に一致する x: ${hits}`,
+      `step ${k}/${PROG.length} · acc(2026) = ${p1[k]} · x with acc = 2026: ${hits}`);
+}
+function step() { if (k < PROG.length) { k++; frac = 0; } else playing = false; }
+function tick(ts) {
+  const spd = +document.getElementById("speed").value;
+  if (frac < 1) { frac = Math.min(1, frac + (ts - last) / 1000 * spd * 0.4); }
+  else if (playing && ts - last > 0) { if (k < PROG.length) { k++; frac = 0; } else playing = false; }
+  last = ts; draw(); requestAnimationFrame(tick);
+}
+document.getElementById("play").onclick = () => { if (k === PROG.length) { k = 0; frac = 1; } playing = !playing; };
+document.getElementById("step").onclick = () => { playing = false; step(); };
+document.getElementById("reset").onclick = () => { playing = false; k = 0; frac = 1; };
+window.addEventListener("langchange", draw);
+requestAnimationFrame(ts => { last = ts; tick(ts); });
+</script>
+</body>
+</html>
