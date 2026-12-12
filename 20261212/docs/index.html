@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="ja" data-lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AoC 2026 Day 12</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --surface: #ffffff; --text: #1d1f24; --muted: #5d6470;
+    --border: #e3e0d8; --accent: #1f7a5a; --accent-2: #c2410c; --code-bg: #f3f1ec;
+    --hl: #fde68a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14161a; --surface: #1c1f25; --text: #e8e6e1; --muted: #9aa1ad;
+      --border: #2d3139; --accent: #4cc38a; --accent-2: #fb923c; --code-bg: #23272e;
+      --hl: #78590f;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14161a; --surface: #1c1f25; --text: #e8e6e1; --muted: #9aa1ad;
+    --border: #2d3139; --accent: #4cc38a; --accent-2: #fb923c; --code-bg: #23272e;
+    --hl: #78590f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.75 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 80px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.6rem; margin: 0; }
+  h2 { font-size: 1.2rem; margin-top: 2.2em; border-bottom: 1px solid var(--border); padding-bottom: .3em; }
+  .sub { color: var(--muted); margin: .2em 0 0; }
+  .toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .toggle button { border: 0; background: transparent; color: var(--muted); padding: 6px 14px; cursor: pointer; font: inherit; }
+  .toggle button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  [data-lang="ja"] [lang="en"]:not(html), [data-lang="en"] [lang="ja"]:not(html) { display: none !important; }
+  code { background: var(--code-bg); padding: .1em .35em; border-radius: 4px; font-size: .92em; }
+  pre { background: var(--code-bg); padding: 14px; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 16px 0; }
+  .viz { width: 100%; }
+  .viz canvas, .viz svg { width: 100%; height: auto; display: block; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .controls button { border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 6px 12px; border-radius: 8px; cursor: pointer; font: inherit; }
+  .controls input[type=range] { flex: 1; min-width: 120px; }
+  .status { color: var(--muted); font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  footer { color: var(--muted); font-size: .85rem; margin-top: 3em; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Day 12: <span lang="ja">底知れない工房</span><span lang="en">Unfathomable Workshop</span></h1>
+      <p class="sub">Advent of Code 2026 · <a href="https://adventofcode.com/2026/day/12">puzzle</a> · <a href="../src/main.rs">src/main.rs</a></p>
+    </div>
+    <div class="toggle" role="group" aria-label="Language">
+      <button type="button" data-set-lang="ja" aria-pressed="true">日本語</button>
+      <button type="button" data-set-lang="en" aria-pressed="false">English</button>
+    </div>
+  </header>
+
+  <h2><span lang="ja">問題の概要</span><span lang="en">Problem summary</span></h2>
+  <p lang="ja">1 文字の名前を持つ「部屋」が何種類か与えられ、それぞれに 2 つの N×N の図があります。
+  1 つ目は<b>再帰モード</b>の図で、各マスに部屋の名前が書かれたテンプレート。2 つ目は<b>通常モード</b>の図で、壁 <code>#</code> と床 <code>.</code> の間取りです。
+  通常モードの部屋は四方の壁にそれぞれ 1 つだけ扉 (開口部) があり、隣の部屋とつながります。</p>
+  <p lang="ja">部屋 <code>T</code> の再帰図から始め、「地図中の各名前をその部屋の再帰図で置き換える」展開を 8 回行い、最後に全マスを通常モードの間取りに置き換えます。
+  できた巨大迷路 (例では 5<sup>10</sup> = 9765625 マス四方、実入力では 19<sup>10</sup> ≈ 6×10<sup>12</sup> マス四方) で、
+  左端の列の床から右端の列の床まで上下左右に歩くときの最少歩数を求めます。例では展開 0 回なら 40 歩、8 回展開で 19472200 歩です。</p>
+  <p lang="ja"><b>Part 2</b> は最終日恒例で、それまでの星がすべてそろっていればボタンを押すだけで星がもらえます。</p>
+  <p lang="en">We get several room types, each named by one character and described by two N×N diagrams.
+  The first is the <b>recursive</b> form: a template whose cells are room names. The second is the <b>mundane</b> form: a floor plan of walls <code>#</code> and floor <code>.</code>.
+  Every mundane room has exactly one doorway in each of its four walls, which connects it to the neighbouring room.</p>
+  <p lang="en">Start from room <code>T</code>'s recursive template, expand eight times (replace every name in the map with that room's recursive template), then replace every cell with its mundane floor plan.
+  On the resulting giant maze (5<sup>10</sup> = 9,765,625 cells across in the example, 19<sup>10</sup> ≈ 6×10<sup>12</sup> for the real input),
+  find the fewest up/down/left/right steps from a floor cell in the leftmost column to one in the rightmost column. The example gives 40 with no expansion and 19,472,200 after eight.</p>
+  <p lang="en"><b>Part 2</b> is the traditional last-day freebie: with every other star collected, you just press the button.</p>
+
+  <h2><span lang="ja">ビジュアライズ</span><span lang="en">Visualization</span></h2>
+  <div class="card viz">
+    <canvas id="viz" width="760" height="420"></canvas>
+    <p class="status" lang="ja">左: 例題を展開 0 回で通常モードにした 25×25 マスの迷路。左端の扉から BFS の波を広げます。
+    右: 同じ地図を「部屋 = 4 つの扉と、扉間の距離を持つ辺」に縮めたグラフ。波が扉に届くと右側の扉も点灯し、最後に 40 歩の最短路を両方に描きます。
+    下の表は、この 4×4 距離行列を階層ごとに合成して求めた展開回数ごとの答えです。</p>
+    <p class="status" lang="en">Left: the example with zero expansions, deployed as a 25×25 maze; a BFS wave spreads from the left doorways.
+    Right: the same map shrunk to "each room = four doors plus weighted edges between them". Doors light up as the wave reaches them, and the 40-step shortest path is drawn on both at the end.
+    The table below lists the answer for each number of expansions, computed by composing these 4×4 distance matrices level by level.</p>
+    <div class="controls">
+      <button type="button" id="play"><span lang="ja">再生</span><span lang="en">Play</span></button>
+      <button type="button" id="step"><span lang="ja">1ステップ</span><span lang="en">Step</span></button>
+      <button type="button" id="reset"><span lang="ja">リセット</span><span lang="en">Reset</span></button>
+      <input type="range" id="speed" min="1" max="20" value="6" aria-label="speed">
+      <span class="status" id="status"></span>
+    </div>
+    <table id="levels" style="margin-top:12px"></table>
+  </div>
+
+  <h2><span lang="ja">Part 1 の考え方</span><span lang="en">Part 1 approach</span></h2>
+  <p lang="ja">地図は実入力で 6×10<sup>12</sup> マス四方なので、作ることすらできません。2 段階で縮めます。</p>
+  <ol lang="ja">
+    <li><b>部屋を 4×4 行列に</b>: 通常モードの部屋は 4 つの扉 (左・右・上・下、すべて辺の中央) でしか外とつながりません。
+    部屋内 BFS で扉どうしの距離 (つながらなければ ∞) を求めれば、部屋の中身はその 4×4 行列で十分です。隣の部屋の扉へは 1 歩。</li>
+    <li><b>ブロックも 4×4 行列に</b>: k 回展開した部屋 X のブロックは、X の再帰図どおりに (k−1) 回展開のブロックを N×N 個並べたものです。
+    一般にはブロックの辺には N<sup>k</sup> 個の扉が並びますが、入力 (と例題) では<b>どの再帰図でも外周の中央以外に置かれた部屋は、その外向きの扉が部屋内でどこにもつながっていない</b>ように作られています。
+    帰納的に、どのレベルのブロックも「各辺の中央の扉」1 つずつでしか外と行き来できません。</li>
+    <li>したがって N×N 個の子ブロック (各 4×4 行列) を 4N<sup>2</sup> 頂点のグラフにし、親の外側 4 扉から Dijkstra すれば親の 4×4 行列が得られます。
+    これを 36 種類の部屋について 9 レベル分くり返し、最後に <code>T</code> の「左→右」の値が答えです。</li>
+  </ol>
+  <p lang="ja">仮定 (中央以外の扉は死んでいる) は、全扉を頂点にした素朴な Dijkstra と展開 0・1 回で答えが一致することで確かめました。答えは約 9.5×10<sup>14</sup> 歩でした。</p>
+  <p lang="en">The real map is about 6×10<sup>12</sup> cells across, so it cannot even be built. Shrink it in two steps.</p>
+  <ol lang="en">
+    <li><b>A room becomes a 4×4 matrix</b>: a mundane room touches the outside only through its four doors (left, right, top, bottom — all at the middle of a wall).
+    A BFS inside the room gives door-to-door distances (∞ when disconnected), and that 4×4 matrix is all we need. Stepping into the neighbour's door costs 1.</li>
+    <li><b>A block becomes a 4×4 matrix too</b>: room X expanded k times is an N×N arrangement (per X's template) of blocks expanded k−1 times.
+    In general a block side carries N<sup>k</sup> doorways, but the input (and the example) is built so that <b>in every template, a room placed on the border anywhere except the middle has its outward door connected to nothing inside it</b>.
+    By induction, a block at any level talks to the outside only through the middle door of each side.</li>
+    <li>So turn the N×N child blocks (each a 4×4 matrix) into a graph with 4N<sup>2</sup> nodes and run Dijkstra from the parent's four outer doors to get the parent's 4×4 matrix.
+    Repeat for all 36 room types for 9 levels; the answer is <code>T</code>'s left-to-right entry.</li>
+  </ol>
+  <p lang="en">The assumption (non-middle border doors are dead) was checked against a naive Dijkstra over every door for zero and one expansions. The answer was about 9.5×10<sup>14</sup> steps.</p>
+<pre><code>mats = rooms.map(|r| mundane_matrix(r.mundane));      // level 0
+for _ in 0..=8 {                                       // 8 expansions + initial template
+    mats = rooms.map(|r| combine(r.recursive, &amp;mats)); // Dijkstra over N×N×4 doors
+}
+answer = mats['T'][LEFT][RIGHT]</code></pre>
+
+  <h2><span lang="ja">Part 2 の考え方</span><span lang="en">Part 2 approach</span></h2>
+  <p lang="ja">計算はありません。Day 1〜11 の星 22 個と今日の Part 1 がそろっていたので、ページのボタン (内部的には答え <code>0</code> の送信) で最後の星を受け取り、2026 年の全 24 個が完成しました。
+  <code>part2</code> は 0 を返すだけです。</p>
+  <p lang="en">Nothing to compute. With the 22 stars from days 1–11 plus today's Part 1, the button on the page (internally a submission of answer <code>0</code>) granted the last star, completing all 24 for 2026.
+  <code>part2</code> simply returns 0.</p>
+
+  <h2><span lang="ja">計算量</span><span lang="en">Complexity</span></h2>
+  <p lang="ja">部屋の種類を R、部屋の一辺を N、展開回数を E とすると、部屋内 BFS が O(R·N<sup>2</sup>)、
+  合成が 1 レベルあたり O(R · 4 · N<sup>2</sup> log N) (頂点 4N<sup>2</sup> の Dijkstra を 4 回) で、全体 O(E·R·N<sup>2</sup> log N)。
+  実入力 (R = 36, N = 19, E = 8) では一瞬です。地図のサイズ N<sup>E+2</sup> には依存しません。</p>
+  <p lang="en">With R room types, side length N and E expansions: the in-room BFS is O(R·N<sup>2</sup>) and each level of composition costs
+  O(R · 4 · N<sup>2</sup> log N) (four Dijkstras on 4N<sup>2</sup> nodes), so O(E·R·N<sup>2</sup> log N) overall —
+  instant for the real input (R = 36, N = 19, E = 8) and independent of the map size N<sup>E+2</sup>.</p>
+
+  <footer>
+    <span lang="ja">問題文と入力は Advent of Code の方針に従いリポジトリに含めていません。</span>
+    <span lang="en">Puzzle text and inputs are not included, per Advent of Code's policy.</span>
+  </footer>
+</main>
+<script>
+(() => {
+  const root = document.documentElement;
+  const setLang = (l) => {
+    root.dataset.lang = l; root.lang = l;
+    document.querySelectorAll("[data-set-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.setLang === l)));
+    try { localStorage.setItem("aoc-lang", l); } catch (e) {}
+    window.dispatchEvent(new CustomEvent("langchange", { detail: l }));
+  };
+  document.querySelectorAll("[data-set-lang]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.setLang)));
+  let saved = null;
+  try { saved = localStorage.getItem("aoc-lang"); } catch (e) {}
+  setLang(saved === "en" || saved === "ja" ? saved : "ja");
+})();
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const t = (ja, en) => document.documentElement.dataset.lang === "en" ? en : ja;
+
+// ---- visualization: example data only ----
+const ROOMS = {
+  T: ["92tt9 2929t TTt2T ttt29 99t9t", "##.## ##..# ..#.. #...# ##.##"],
+  t: ["t9tt9 9t2tt t9t9t tt22t 9tt29", "##.## ##..# ..#.. #..## ##.##"],
+  "9": ["92229 ttt9t t2ttt t9t29 9tt9t", "##.## ###.# ..#.. #.### ##.##"],
+  "2": ["92299 222t2 222t2 9t222 29229", "##.## #..## ..#.. ##..# ##.##"],
+};
+for (const k in ROOMS) ROOMS[k] = ROOMS[k].map(s => s.split(" "));
+const N = 5, M = 2, INF = Infinity;
+const DOORS = [[M, 0], [M, N - 1], [0, M], [N - 1, M]]; // L R T B
+const DIRS = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+function bfsGrid(g, sources) {
+  const H = g.length, W = g[0].length;
+  const dist = Array.from({ length: H }, () => Array(W).fill(INF));
+  const par = Array.from({ length: H }, () => Array(W).fill(null));
+  let q = [];
+  for (const [r, c] of sources) { dist[r][c] = 0; q.push([r, c]); }
+  for (let i = 0; i < q.length; i++) {
+    const [r, c] = q[i];
+    for (const [dr, dc] of DIRS) {
+      const a = r + dr, b = c + dc;
+      if (a >= 0 && a < H && b >= 0 && b < W && g[a][b] === "." && dist[a][b] === INF) {
+        dist[a][b] = dist[r][c] + 1; par[a][b] = [r, c]; q.push([a, b]);
+      }
+    }
+  }
+  return { dist, par };
+}
+const base = {};
+for (const k in ROOMS) {
+  const g = ROOMS[k][1];
+  base[k] = DOORS.map(s => { const { dist } = bfsGrid(g, [s]); return DOORS.map(([r, c]) => dist[r][c]); });
+}
+function combine(tpl, mats) {
+  const V = N * N * 4, id = (r, c, d) => (r * N + c) * 4 + d;
+  const outer = [id(M, 0, 0), id(M, N - 1, 1), id(0, M, 2), id(N - 1, M, 3)];
+  return outer.map(src => {
+    const dist = Array(V).fill(INF), done = Array(V).fill(false);
+    dist[src] = 0;
+    for (;;) {
+      let u = -1;
+      for (let v = 0; v < V; v++) if (!done[v] && dist[v] < INF && (u < 0 || dist[v] < dist[u])) u = v;
+      if (u < 0) break;
+      done[u] = true;
+      const cell = u >> 2, d = u & 3, r = Math.floor(cell / N), c = cell % N, m = mats[tpl[r][c]];
+      const relax = (v, w) => { if (dist[u] + w < dist[v]) dist[v] = dist[u] + w; };
+      for (let e = 0; e < 4; e++) if (e !== d) relax(id(r, c, e), m[d][e]);
+      if (d === 0 && c > 0) relax(id(r, c - 1, 1), 1);
+      if (d === 1 && c < N - 1) relax(id(r, c + 1, 0), 1);
+      if (d === 2 && r > 0) relax(id(r - 1, c, 3), 1);
+      if (d === 3 && r < N - 1) relax(id(r + 1, c, 2), 1);
+    }
+    return outer.map(v => dist[v]);
+  });
+}
+// level table
+(() => {
+  let mats = base; const rows = [];
+  for (let e = 0; e <= 8; e++) {
+    const nx = {}; for (const k in ROOMS) nx[k] = combine(ROOMS[k][0], mats); mats = nx;
+    rows.push([e, Math.pow(N, e + 2), mats.T[0][1]]);
+  }
+  const tb = document.getElementById("levels");
+  const draw = () => {
+    tb.innerHTML = `<tr><th>${t("展開回数", "Expansions")}</th><th>${t("地図の一辺 (マス)", "Map side (cells)")}</th><th>${t("最少歩数", "Fewest steps")}</th></tr>` +
+      rows.map(([e, w, d]) => `<tr><td>${e}</td><td>${w.toLocaleString()}</td><td>${d.toLocaleString()}</td></tr>`).join("");
+  };
+  draw(); window.addEventListener("langchange", draw);
+})();
+// level-1 cell map
+const tpl = ROOMS.T[0], S = N * N;
+const grid = Array.from({ length: S }, (_, R) => Array.from({ length: S }, (_, C) => ROOMS[tpl[Math.floor(R / N)][Math.floor(C / N)]][1][R % N][C % N]));
+const starts = []; for (let r = 0; r < S; r++) if (grid[r][0] === ".") starts.push([r, 0]);
+const { dist, par } = bfsGrid(grid, starts);
+let best = null; for (let r = 0; r < S; r++) if (grid[r][S - 1] === "." && (best === null || dist[r][S - 1] < dist[best][S - 1])) best = r;
+const target = dist[best][S - 1];
+const path = []; for (let p = [best, S - 1]; p; p = par[p[0]][p[1]]) path.push(p);
+const onPath = new Set(path.map(([r, c]) => r * S + c));
+const maxD = Math.max(...dist.flat().filter(x => x < INF));
+const cv = document.getElementById("viz"), ctx = cv.getContext("2d");
+const CS = 14, GX = 10, GY = 20, RX = 400, RY = 20, RS = 70;
+let tick = 0, timer = null;
+const doorPos = (i, j, d) => {
+  const x0 = RX + j * RS, y0 = RY + i * RS, h = RS / 2;
+  return [[x0 + 6, y0 + h], [x0 + RS - 6, y0 + h], [x0 + h, y0 + 6], [x0 + h, y0 + RS - 6]][d];
+};
+const cellDoor = (R, C) => {
+  const i = Math.floor(R / N), j = Math.floor(C / N), r = R % N, c = C % N;
+  const d = DOORS.findIndex(([a, b]) => a === r && b === c);
+  return d < 0 ? null : [i, j, d];
+};
+function draw() {
+  const W = cv.width, H = cv.height, fg = css("--text"), mu = css("--muted"), ac = css("--accent"), a2 = css("--accent-2"), bd = css("--border");
+  ctx.clearRect(0, 0, W, H);
+  ctx.font = "12px system-ui"; ctx.fillStyle = mu;
+  ctx.fillText(t("セル単位の BFS (25×25)", "Cell-level BFS (25×25)"), GX, 14);
+  ctx.fillText(t("部屋 = 4 扉のグラフ (5×5 部屋)", "Rooms as 4-door graphs (5×5 rooms)"), RX, 14);
+  const finished = tick > maxD;
+  for (let r = 0; r < S; r++) for (let c = 0; c < S; c++) {
+    const x = GX + c * CS, y = GY + r * CS;
+    if (grid[r][c] === "#") ctx.fillStyle = mu;
+    else if (finished && onPath.has(r * S + c)) ctx.fillStyle = a2;
+    else if (dist[r][c] <= tick) ctx.fillStyle = ac;
+    else ctx.fillStyle = css("--surface");
+    ctx.globalAlpha = grid[r][c] === "#" ? 0.55 : (dist[r][c] <= tick && !(finished && onPath.has(r * S + c)) ? 0.25 + 0.6 * (1 - Math.min(1, (tick - dist[r][c]) / 12)) : 1);
+    ctx.fillRect(x, y, CS - 1, CS - 1);
+  }
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = fg; ctx.lineWidth = 1.5;
+  for (let k = 0; k <= N; k++) {
+    ctx.beginPath(); ctx.moveTo(GX + k * N * CS - 0.5, GY); ctx.lineTo(GX + k * N * CS - 0.5, GY + S * CS); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(GX, GY + k * N * CS - 0.5); ctx.lineTo(GX + S * CS, GY + k * N * CS - 0.5); ctx.stroke();
+  }
+  // right panel
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const name = tpl[i][j], m = base[name], x0 = RX + j * RS, y0 = RY + i * RS;
+    ctx.strokeStyle = bd; ctx.lineWidth = 1; ctx.strokeRect(x0 + 2, y0 + 2, RS - 4, RS - 4);
+    ctx.fillStyle = mu; ctx.font = "11px ui-monospace, monospace"; ctx.fillText(name, x0 + 6, y0 + 16);
+    for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) if (m[a][b] < INF) {
+      const [x1, y1] = doorPos(i, j, a), [x2, y2] = doorPos(i, j, b);
+      ctx.strokeStyle = mu; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.fillStyle = mu; ctx.font = "10px system-ui"; ctx.fillText(m[a][b], (x1 + x2) / 2 + 2, (y1 + y2) / 2 - 2);
+    }
+  }
+  if (finished) {
+    ctx.strokeStyle = a2; ctx.lineWidth = 3; ctx.beginPath();
+    let first = true;
+    for (let k = path.length - 1; k >= 0; k--) {
+      const cd = cellDoor(path[k][0], path[k][1]); if (!cd) continue;
+      const [x, y] = doorPos(...cd); if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  for (let R = 0; R < S; R++) for (let C = 0; C < S; C++) {
+    const cd = cellDoor(R, C); if (!cd) continue;
+    const [x, y] = doorPos(...cd);
+    ctx.beginPath(); ctx.arc(x, y, 4, 0, 7);
+    ctx.fillStyle = finished && onPath.has(R * S + C) ? a2 : dist[R][C] <= tick ? ac : css("--surface");
+    ctx.fill(); ctx.strokeStyle = fg; ctx.lineWidth = 1; ctx.stroke();
+  }
+  ctx.fillStyle = fg; ctx.font = "13px system-ui";
+  ctx.fillText(finished ? t(`最短: ${target} 歩 (橙)`, `Shortest: ${target} steps (orange)`) : t(`BFS 距離 ${tick}`, `BFS distance ${tick}`), RX, RY + N * RS + 24);
+  document.getElementById("status").textContent = t(`ステップ ${Math.min(tick, maxD + 1)} / ${maxD + 1}`, `step ${Math.min(tick, maxD + 1)} / ${maxD + 1}`);
+}
+const step = () => { if (tick <= maxD) tick++; else stop(); draw(); };
+const stop = () => { clearInterval(timer); timer = null; };
+document.getElementById("play").onclick = () => {
+  if (timer) { stop(); return; }
+  if (tick > maxD) tick = 0;
+  timer = setInterval(step, 400 / document.getElementById("speed").value);
+};
+document.getElementById("step").onclick = () => { stop(); step(); };
+document.getElementById("reset").onclick = () => { stop(); tick = 0; draw(); };
+document.getElementById("speed").oninput = () => { if (timer) { stop(); document.getElementById("play").onclick(); } };
+window.addEventListener("langchange", draw);
+draw();
+</script>
+</body>
+</html>
